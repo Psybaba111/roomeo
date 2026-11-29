@@ -27,6 +27,7 @@ export type Intake = {
   deposit: number;
   photos: { url: string; category: string }[];
   ownerDeclared: boolean;
+  genderPref: "MEN" | "WOMEN" | "ANY";
 };
 
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
@@ -58,7 +59,9 @@ export function parseIntake(input: unknown): Intake {
   if (!Number.isFinite(deposit) || deposit < 0 || deposit > monthlyRent * 12) throw new Error("Deposit looks off. Keep it under 12 months of rent.");
   const photos = (Array.isArray(o.photos) ? o.photos : []).slice(0, 6).map((p) => ({ url: str(rec(p).url, 300_000), category: str(rec(p).category, 40) || "Bedroom" }));
   if (!photos.length || photos.some((p) => p.url.length < 12)) throw new Error("Add at least one photo of the bed.");
-  return { phoneE164: `+91${phone}`, city, area, pincode, propertyType, monthlyRent, deposit, photos, ownerDeclared: o.ownerDeclared === true };
+  const g = str(o.genderPref, 10).toUpperCase();
+  const genderPref: Intake["genderPref"] = g === "MEN" || g === "WOMEN" ? g : "ANY";
+  return { phoneE164: `+91${phone}`, city, area, pincode, propertyType, monthlyRent, deposit, photos, ownerDeclared: o.ownerDeclared === true, genderPref };
 }
 
 /** Today in IST as YYYY-MM-DD. */
@@ -83,7 +86,7 @@ export function intakeListingInput(i: Intake, today = istToday()) {
     maxStay: "",
     roomType: "Shared room",
     furnished: "Furnished",
-    genderPref: "ANY",
+    genderPref: i.genderPref,
     occupationPref: "ANY",
     occupants: 0,
     listingKind: "BED",
