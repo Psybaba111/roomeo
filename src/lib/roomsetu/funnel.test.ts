@@ -194,6 +194,13 @@ describe("/list-your-bed intake", () => {
     assert.deepEqual([d.listingKind, d.roomType, d.locality, d.pincode, d.monthlyRent, d.deposit, d.availableFrom], ["BED", "Shared room", "Manyata Tech Park", "560045", 9500, 19000, "2026-11-25"]);
     assert.match(istToday(new Date("2026-11-24T20:00:00Z")), /^2026-11-25$/);
   });
+  test("carries the owner's gender choice to the listing (MEN / WOMEN / ANY only)", () => {
+    const base = { phone: "9876543210", area: "HSR Layout", monthlyRent: 8000, photos: [photo], ownerDeclared: true };
+    assert.equal(intakeListingInput(parseIntake({ ...base, genderPref: "WOMEN" })).genderPref, "WOMEN");
+    assert.equal(intakeListingInput(parseIntake({ ...base, genderPref: "men" })).genderPref, "MEN");
+    assert.equal(intakeListingInput(parseIntake({ ...base, genderPref: "nonsense" })).genderPref, "ANY");
+    assert.equal(intakeListingInput(parseIntake(base)).genderPref, "ANY");
+  });
   test("host status says 'Under ID review' until the ID is VERIFIED", () => {
     assert.equal(intakeStatus({ identityStatus: "UNVERIFIED", reviewStatus: "PENDING", phoneVerified: false }).label, "Under ID review");
     assert.match(intakeStatus({ identityStatus: "UNVERIFIED", reviewStatus: "", phoneVerified: false }).label, /^Under ID review/);

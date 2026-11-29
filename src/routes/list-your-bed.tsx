@@ -15,7 +15,7 @@ import { normalizePhone } from "@/lib/roomsetu/waitlist";
 import { currentUtm, trackEvent } from "@/lib/analytics/client";
 import { inr } from "@/lib/roomsetu/map";
 
-const DESCRIPTION = "Own a spare bed in Bengaluru? Send your phone, area, photos, price per bed and deposit in two minutes. We check your ID before the bed goes live. No broker, no listing fee.";
+const DESCRIPTION = "Own a spare bed in Bengaluru? Send your phone, area, photos, price per bed and deposit in two minutes. We check your ID before the bed goes live. Free to list; ₹499 once only after you get the deposit and rent advance.";
 
 export const Route = createFileRoute("/list-your-bed")({
   head: () => pageHead("List your spare bed in Bengaluru", { description: DESCRIPTION, path: "/list-your-bed" }),
@@ -76,17 +76,28 @@ function ListYourBed() {
           <div className={`h-64 ${skeleton}`} aria-busy="true" aria-label="Loading" />
         ) : !user ? (
           <div className={card} data-testid="lyb-signin">
-            <p className="font-semibold">Sign in to send your bed</p>
-            <p className="mt-1 text-sm text-muted">Your bed, photos and ID status stay on your account.</p>
+            <p className="font-semibold">Create a free owner account first</p>
+            <p className="mt-1 text-sm text-muted">One minute with Google or email. Your bed, photos and ID status stay on your account.</p>
             <button
               type="button"
               className={`mt-4 ${btnPrimary}`}
               onClick={() => {
                 sessionStorage.setItem("roomsetu-next", "/list-your-bed");
+                sessionStorage.setItem("roomsetu-intent", "OFFERING");
+                window.location.href = "/register";
+              }}
+            >
+              Create free account
+            </button>
+            <button
+              type="button"
+              className={`mt-3 block text-sm ${linkCls}`}
+              onClick={() => {
+                sessionStorage.setItem("roomsetu-next", "/list-your-bed");
                 window.location.href = "/login";
               }}
             >
-              Sign in to list your bed
+              Already have an account? Sign in
             </button>
           </div>
         ) : !loaded ? (
@@ -124,6 +135,11 @@ function SentStatus({ data, onChange }: { data: Status; onChange: () => void }) 
           <Link to="/verification" className={btnSmall}>Verify your phone</Link>
         </div>
       </div>
+      {live ? null : (
+        <div id="add-id" className="mt-4 rounded-lg border border-marigold bg-marigold-soft p-3 text-sm font-semibold" data-testid="intake-next-step">
+          {data.status.key === "under_id_review" ? "All done. We'll check your ID, usually within a day." : "1 step left: add your ID below so your bed can go live. It takes 30 seconds."}
+        </div>
+      )}
       {live ? null : <HostIdReview onChange={onChange} />}
     </section>
   );
@@ -132,7 +148,8 @@ function SentStatus({ data, onChange }: { data: Status; onChange: () => void }) 
 function IntakeForm({ onSent }: { onSent: () => void }) {
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("Bengaluru");
-  const [area, setArea] = useState<string>(INTAKE_AREAS[0]);
+  const [area, setArea] = useState<string>("");
+  const [genderPref, setGenderPref] = useState<"MEN" | "WOMEN" | "ANY">("ANY");
   const [otherArea, setOtherArea] = useState("");
   const [pincode, setPincode] = useState("");
   const [propertyType, setPropertyType] = useState<string>("PG");
@@ -157,7 +174,7 @@ function IntakeForm({ onSent }: { onSent: () => void }) {
 
   function check(): [string, string] | null {
     if (!normalizePhone(phone)) return ["phone", "Enter a 10 digit Indian mobile number."];
-    if (areaName.length < 2) return ["area", "Pick or type the area."];
+    if (areaName.length < 2) return ["area", "Pick the area your bed is in."];
     if (needsPin && !intakePincode(areaName, pincode)) return ["pincode", "Pincode should be 6 digits."];
     const r = Number(rent);
     if (!r || r < 1500 || r > 500000) return ["rent", "Price per bed should be between ₹1,500 and ₹5,00,000 a month."];
@@ -187,11 +204,13 @@ function IntakeForm({ onSent }: { onSent: () => void }) {
         setError("");
         setBusy(true);
         void submitBedIntake({
-          data: { phone, city, area: areaName, pincode, propertyType, monthlyRent: Number(rent), deposit: Number(deposit || 0), photos, ownerDeclared: declared, utm: currentUtm() },
+          data: { phone, city, area: areaName, pincode, propertyType, monthlyRent: Number(rent), deposit: Number(deposit || 0), photos, genderPref, ownerDeclared: declared, utm: currentUtm() },
         })
           .then((res) => {
             trackEvent("listing_created", { city, listing_kind: "bed", listing_id: res.id, source: "intake" });
             onSent();
+            // Take the owner straight to the ID step so they don't leave thinking they're done.
+            setTimeout(() => document.getElementById("add-id")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
           })
           .catch((err) => {
             setError(errText(err));
@@ -218,6 +237,7 @@ function IntakeForm({ onSent }: { onSent: () => void }) {
           <label>
             <span className={label}>Area</span>
             <select className={input + bad("area")} value={area} onChange={(e) => setArea(e.target.value)} name="area" aria-label="Area">
+              <option value="" disabled>Pick your area</option>
               {INTAKE_AREAS.map((a) => (
                 <option key={a} value={a}>{a}</option>
               ))}
@@ -248,6 +268,16 @@ function IntakeForm({ onSent }: { onSent: () => void }) {
           ))}
         </div>
       </fieldset>
+      <fieldset>
+        <legend className={label}>Who can stay</legend>
+        <div className="flex flex-wrap gap-2">
+          {([["MEN", "Men only"], ["WOMEN", "Women only"], ["ANY", "Anyone"]] as const).map(([v, t]) => (
+            <button key={v} type="button" aria-pressed={genderPref === v} onClick={() => setGenderPref(v)} className={`${btnSmall} ${genderPref === v ? "border-ink bg-ink text-card" : ""}`}>
+              {t}
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <div className="grid grid-cols-2 gap-4">
         <label>
           <span className={label}>Price per bed / month</span>
@@ -255,7 +285,7 @@ function IntakeForm({ onSent }: { onSent: () => void }) {
         </label>
         <label>
           <span className={label}>Deposit</span>
-          <input className={input + bad("deposit")} inputMode="numeric" placeholder="₹ 7,999" value={deposit} onChange={(e) => setDeposit(e.target.value.replace(/\D/g, ""))} name="deposit" />
+          <input className={input + bad("deposit")} inputMode="numeric" placeholder="₹ 15,000" value={deposit} onChange={(e) => setDeposit(e.target.value.replace(/\D/g, ""))} name="deposit" />
         </label>
       </div>
       <div>
@@ -297,8 +327,11 @@ function IntakeForm({ onSent }: { onSent: () => void }) {
       <button type="submit" className={btnPrimary} disabled={busy} data-testid="intake-submit">
         {busy ? "Sending…" : "Send my bed for ID review"}
       </button>
+      <p className="text-sm text-muted [text-wrap:pretty]" data-testid="intake-fee">
+        Free to list. You pay ₹499 once (GST included) only after you&apos;ve received the deposit and rent advance. No commission, no cut of rent.
+      </p>
       <p className="text-xs text-muted">
-        Free to list. Prefer the long form? <Link to="/create-listing" className={linkCls}>Use the full listing page</Link>
+        Prefer the long form? <Link to="/create-listing" className={linkCls}>Use the full listing page</Link>
       </p>
     </form>
   );

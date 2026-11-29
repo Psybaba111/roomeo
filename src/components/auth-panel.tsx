@@ -114,7 +114,10 @@ export function AuthPanel({ mode }: { mode: "login" | "register" }) {
             type="button"
             className="h-12 w-full rounded-full border border-line bg-card font-semibold"
             onClick={() => {
-              void signIn(p.id, { callbackURL: "/inbox", errorCallbackURL: "/login" }).catch((err) => setError(errText(err)));
+              // Keep the owner's place: /list-your-bed (or a listing) sets roomsetu-next before sending them here.
+              const raw = sessionStorage.getItem("roomsetu-next");
+              const next = raw ? safeNext(raw) : "/inbox";
+              void signIn(p.id, { callbackURL: next, errorCallbackURL: mode === "login" ? "/login" : "/register" }).catch((err) => setError(errText(err)));
             }}
           >
             Continue with {p.label}
