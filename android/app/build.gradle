@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+
+def ksProps = new Properties()
+// Keystore config lives OFF-repo. Override path with -PROOMEO_KEYSTORE_PROPS=/path/to/keystore.properties
+def ksFile = file(project.findProperty('ROOMEO_KEYSTORE_PROPS') ?: '/workspace/roomeo-android-signing/keystore.properties')
+if (ksFile.exists()) ksFile.withInputStream { ksProps.load(it) }
+
+android {
+    namespace 'com.athiti.roomeo'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.athiti.roomeo'
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+        resValue 'string', 'app_name', 'Roomeo'
+    }
+    signingConfigs {
+        release {
+            if (ksProps['storeFile']) {
+                storeFile file(ksProps['storeFile'])
+                storePassword ksProps['storePassword']
+                keyAlias ksProps['keyAlias']
+                keyPassword ksProps['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ksProps['storeFile']) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

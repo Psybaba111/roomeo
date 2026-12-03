@@ -9,3 +9,12 @@ screenshots/
 
 .grok/
 .env.local
+
+# Android / signing — never commit keystores or build output
+*.keystore
+*.jks
+keystore.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
