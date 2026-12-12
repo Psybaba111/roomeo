@@ -1,10 +1,12 @@
 import { adminBeforeLoad } from "@/lib/roomsetu/admin-gate-api";
 import { pageHead } from "@/lib/seo";
 import { useEffect, useState, type ReactNode } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { NeedAccount } from "@/components/need-account";
 import { AdminFrame } from "@/components/admin-frame";
 import { GrowthChart } from "@/components/growth-chart";
+import { TestScopeToggle } from "@/components/test-scope-toggle";
+import { scopeNote } from "@/lib/roomsetu/pulse-scope";
 import { errText } from "@/lib/ui-text";
 import { adminAddCity, adminOverview } from "@/lib/roomsetu/admin-api";
 import { readLayout, saveLayout } from "@/lib/roomsetu/account-api";
@@ -33,10 +35,12 @@ function Pulse() {
   const [drag, setDrag] = useState<string | null>(null);
   const [city, setCity] = useState({ name: "", state: "", lat: "", lng: "", locality: "" });
   const [note, setNote] = useState("");
+  const [includeTest, setIncludeTest] = useState(false);
 
   useEffect(() => {
     if (!user) return;
-    void adminOverview()
+    setError("");
+    void adminOverview({ data: { includeTest } })
       .then(setData)
       .catch((e) => setError(errText(e)));
     void readLayout({ data: { surface: "admin" } })
@@ -44,7 +48,7 @@ function Pulse() {
         if (saved.widgets.length) setWidgets(saved.widgets);
       })
       .catch(() => undefined);
-  }, [user]);
+  }, [user, includeTest]);
 
   function move(id: string, dir: -1 | 1) {
     setWidgets((cur) => {
@@ -72,12 +76,26 @@ function Pulse() {
               ["Pending checks", data.pendingVerification],
               ["Requests", data.applications],
               ["Open reports", data.openReports],
-            ].map(([label, value]) => (
-              <div key={String(label)} className="rounded-2xl border border-line bg-card p-4">
-                <p className="text-sm text-muted">{label}</p>
-                <p className="font-display text-3xl tabular-nums">{value}</p>
-              </div>
-            ))}
+            ].map(([label, value]) =>
+              label === "Requests" ? (
+                <Link
+                  key="requests"
+                  to="/admin/requests"
+                  search={{ test: includeTest ? 1 : undefined }}
+                  className="rounded-2xl border border-line bg-card p-4 transition duration-300 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  data-testid="pulse-requests-link"
+                >
+                  <p className="text-sm text-muted">{label}</p>
+                  <p className="font-display text-3xl tabular-nums">{value}</p>
+                  <p className="mt-1 text-xs font-semibold text-brand">See each request →</p>
+                </Link>
+              ) : (
+                <div key={String(label)} className="rounded-2xl border border-line bg-card p-4">
+                  <p className="text-sm text-muted">{label}</p>
+                  <p className="font-display text-3xl tabular-nums">{value}</p>
+                </div>
+              ),
+            )}
           </div>
         ),
         flywheel: (
@@ -130,8 +148,12 @@ function Pulse() {
     <AdminFrame>
       <h1 className="font-display text-4xl">Marketplace pulse</h1>
       <p className="mt-2 max-w-2xl text-sm text-muted">
-        Counts include sample rooms so the city network is visible. Sample rows are marked elsewhere. Real accounts: {data?.realUsers ?? "…"}. Drag a section or use the arrows, then save this desk for yourself.
+        Real accounts only by default: test accounts, sample rooms and owners&apos; own test requests are left out so they can&apos;t hide real traction. Drag a section or use the arrows, then save this desk for yourself.
       </p>
+      <div className="mt-4">
+        <TestScopeToggle includeTest={includeTest} onChange={setIncludeTest} />
+      </div>
+      {data ? <p className="mt-3 max-w-2xl text-sm text-muted [text-wrap:pretty]" data-testid="pulse-scope-note">{scopeNote(data, includeTest)}</p> : null}
       {error ? <p className="mt-3 text-danger">{error}</p> : null}
       {!data && !error ? <div className="mt-4 grid gap-4 sm:grid-cols-3" aria-busy="true" aria-label="Loading the desk">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-24 rounded-3xl" />)}</div> : null}
       <div className="mt-4 flex flex-wrap gap-2">

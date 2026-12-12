@@ -4,6 +4,7 @@ import { Shell } from "@/components/shell";
 
 const LINKS = [
   ["/admin", "Pulse"],
+  ["/admin/requests", "Requests"],
   ["/admin/users", "People"],
   ["/admin/listings", "Rooms"],
   ["/admin/hosts", "Hosts"],
