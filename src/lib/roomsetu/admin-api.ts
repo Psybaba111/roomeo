@@ -10,6 +10,7 @@ import { notifyWhatsApp } from "@/lib/roomsetu/mappstore";
 import { unlockFromPayment } from "@/lib/roomsetu/squad-api";
 import { recordVacate } from "@/lib/roomsetu/agreement-db";
 import { adminTrialBookings as loadTrialBookings } from "@/lib/roomsetu/trial-db";
+import { hiddenCounts, listRequests, overviewCounts } from "@/lib/roomsetu/admin-scope-db";
 
 function asRecord(input: unknown): Record<string, unknown> {
   return input && typeof input === "object" ? (input as Record<string, unknown>) : {};
@@ -42,113 +43,29 @@ export async function audit(
   await sql`insert into audit_log (id, actor_id, action, target_type, target_id, detail) values (${crypto.randomUUID()}, ${actor}, ${action}, ${targetType}, ${targetId}, ${detail})`;
 }
 
+/**
+ * Marketplace pulse. Real accounts only by default: test / demo accounts, sample beds and owners' own test requests are
+ * left out (see test-data.ts), and `hidden` says how many of each were left out, so nothing is dropped silently.
+ * `includeTest` shows everything in the database.
+ */
 export const adminOverview = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+  .validator((input: unknown) => ({ includeTest: bool(asRecord(input).includeTest) }))
+  .handler(async ({ context, data }) => {
     const sql = await getSql();
     await assertAdmin(sql, context.userId);
-    const k = await sql.query<Record<string, unknown>>(`select
-      (select count(*)::int from profiles) as users,
-      (select count(*)::int from profiles where created_at > now() - interval '7 days') as new_users,
-      (select count(*)::int from profiles where last_seen > now() - interval '7 days') as active_users,
-      (select count(*)::int from listings where status <> 'REMOVED') as listings,
-      (select count(*)::int from listings where status = 'ACTIVE') as active_listings,
-      (select count(*)::int from listings where status = 'ACTIVE') as rooms_available,
-      (select count(*)::int from listings where status = 'OCCUPIED') as rooms_occupied,
-      (select count(*)::int from room_wanted where status = 'ACTIVE') as room_wanted,
-      (select count(*)::int from profiles where verification_status = 'VERIFIED') as verified_hosts,
-      (select count(*)::int from trust_checks where status = 'PENDING') as pending_verification,
-      (select count(*)::int from applications) as applications,
-      (select count(*)::int from applications where status = 'ACCEPTED') as accepted,
-      (select count(*)::int from conversations) as conversations,
-      (select count(*)::int from messages) as messages,
-      (select count(*)::int from matches) as matches,
-      (select count(*)::int from reports where status in ('OPEN','REVIEWING')) as open_reports,
-      (select count(*)::int from reports) as reports,
-      (select count(*)::int from profiles where account_status = 'SUSPENDED') as suspensions,
-      (select count(*)::int from listings where possible_duplicate = true) as duplicates,
-      (select count(*)::int from reports where fraud_flag = true) as fraud_flags,
-      (select coalesce(sum(l.monthly_rent),0)::int from applications a join listings l on l.id = a.listing_id where a.status = 'ACCEPTED') as indicated_gmv,
-      (select coalesce(sum(amount_inr),0)::int from payments where status = 'CAPTURED') as revenue,
-      (select count(*)::int from listings where listing_tier <> 'FREE' and status = 'ACTIVE') as paid_listings,
-      (select count(*)::int from metric_events where kind = 'search') as searches,
-      (select count(*)::int from profiles where is_demo = false) as real_users,
-      (select round(avg(monthly_rent))::int from listings where status = 'ACTIVE') as avg_rent,
-      (select round(avg(deposit))::int from listings where status = 'ACTIVE') as avg_deposit
-    `);
-    const row = k[0] ?? {};
-    const apps = num(row.applications);
-    const accepted = num(row.accepted);
-    const listings = num(row.active_listings);
-    const convos = num(row.conversations);
-    const bothSides = await sql<{ n: number }>`
-      select count(*)::int as n from conversations c
-      where (select count(distinct sender_id) from messages m where m.conversation_id = c.id) >= 2`;
-    const weeks = await sql.query<Record<string, unknown>>(`
-      select to_char(date_trunc('week', created_at), 'YYYY-MM-DD') as week, count(*)::int as n
-      from listings group by 1 order by 1`);
-    const userWeeks = await sql.query<Record<string, unknown>>(`
-      select to_char(date_trunc('week', created_at), 'YYYY-MM-DD') as week, count(*)::int as n
-      from profiles group by 1 order by 1`);
-    const enquiryWeeks = await sql.query<Record<string, unknown>>(`
-      select to_char(date_trunc('week', created_at), 'YYYY-MM-DD') as week, count(*)::int as n
-      from applications group by 1 order by 1`);
-    const cities = await sql.query<Record<string, unknown>>(`
-      select city_name as city, count(*)::int as rooms from listings where status = 'ACTIVE' group by 1 order by rooms desc`);
-    const weekMap = new Map<
-      string,
-      { week: string; listings: number; users: number; enquiries: number }
-    >();
-    for (const w of weeks) {
-      const key = str(w.week);
-      weekMap.set(key, { week: key, listings: num(w.n), users: 0, enquiries: 0 });
-    }
-    for (const w of userWeeks) {
-      const key = str(w.week);
-      const cur = weekMap.get(key) ?? { week: key, listings: 0, users: 0, enquiries: 0 };
-      cur.users = num(w.n);
-      weekMap.set(key, cur);
-    }
-    for (const w of enquiryWeeks) {
-      const key = str(w.week);
-      const cur = weekMap.get(key) ?? { week: key, listings: 0, users: 0, enquiries: 0 };
-      cur.enquiries = num(w.n);
-      weekMap.set(key, cur);
-    }
-    return {
-      users: num(row.users),
-      newUsers: num(row.new_users),
-      activeUsers: num(row.active_users),
-      listings: num(row.listings),
-      activeListings: listings,
-      roomsAvailable: num(row.rooms_available),
-      roomsOccupied: num(row.rooms_occupied),
-      roomWanted: num(row.room_wanted),
-      verifiedHosts: num(row.verified_hosts),
-      pendingVerification: num(row.pending_verification),
-      applications: apps,
-      accepted,
-      conversations: convos,
-      messages: num(row.messages),
-      matches: num(row.matches),
-      openReports: num(row.open_reports),
-      reports: num(row.reports),
-      suspensions: num(row.suspensions),
-      duplicates: num(row.duplicates),
-      fraudFlags: num(row.fraud_flags),
-      indicatedGmv: num(row.indicated_gmv),
-      revenue: num(row.revenue),
-      paidListings: num(row.paid_listings),
-      searches: num(row.searches),
-      realUsers: num(row.real_users),
-      avgRent: num(row.avg_rent),
-      avgDeposit: num(row.avg_deposit),
-      conversion: apps ? Math.round((accepted / apps) * 100) : 0,
-      enquiryRate: listings ? Math.round((convos / listings) * 100) : 0,
-      responseRate: convos ? Math.round((num(bothSides[0]?.n) / convos) * 100) : 0,
-      series: [...weekMap.values()].sort((a, b) => a.week.localeCompare(b.week)),
-      cities: cities.map((c) => ({ city: str(c.city), rooms: num(c.rooms) })),
-    };
+    const { real, all } = await overviewCounts(sql);
+    return { ...(data.includeTest ? all : real), includeTest: data.includeTest, hidden: hiddenCounts(real, all) };
+  });
+
+/** Every request for ops follow-up (seeker, bed, dates, status). Real requests by default; test / demo on request. */
+export const adminRequests = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator((input: unknown) => ({ includeTest: bool(asRecord(input).includeTest) }))
+  .handler(async ({ context, data }) => {
+    const sql = await getSql();
+    await assertAdmin(sql, context.userId);
+    return listRequests(sql, { includeTest: data.includeTest });
   });
 
 export const adminUsers = createServerFn({ method: "GET" })
