@@ -10,7 +10,39 @@ export type FunnelStep = {
   logged: number | null;
   source: string;
 };
-export type FunnelWindow = { days: 7 | 30; steps: FunnelStep[] };
+export type FunnelWindow = {
+  days: 7 | 30;
+  steps: FunnelStep[];
+  /** Per step: how many the real view leaves out as test / sample (all minus real). Filled by `withHidden`. */
+  hidden?: Partial<Record<FunnelStepKey, number>>;
+};
+
+/** The window to show (real or everything) plus how many each step leaves out, so nothing is dropped silently. */
+export function withHidden(shown: FunnelWindow, real: FunnelWindow, all: FunnelWindow): FunnelWindow {
+  const hidden: Partial<Record<FunnelStepKey, number>> = {};
+  for (const s of all.steps) {
+    const r = real.steps.find((x) => x.key === s.key);
+    if (s.count != null && r?.count != null) hidden[s.key] = Math.max(0, s.count - r.count);
+  }
+  return { ...shown, hidden };
+}
+
+const HIDDEN_LABELS: Array<[FunnelStepKey, string, string]> = [
+  ["request_submitted", "request", "requests"],
+  ["owner_responded", "owner reply", "owner replies"],
+  ["request_accepted", "accepted request", "accepted requests"],
+  ["payment_completed", "payment", "payments"],
+  ["moved_in", "move-in", "move-ins"],
+];
+
+/** The line under the Real / Include-test switch on /admin/funnel: what the real view leaves out, or that everything shows. */
+export function funnelScopeNote(w: Pick<FunnelWindow, "hidden"> | null | undefined, includeTest: boolean): string {
+  if (includeTest) return "Showing everything, including test accounts, sample rooms and owners' own test requests.";
+  const rule = "Left out as test or sample: test accounts (QA email domains and QA names), sample profiles and beds, and owners' own test requests.";
+  const parts = HIDDEN_LABELS.filter(([k]) => (w?.hidden?.[k] ?? 0) > 0).map(([k, one, many]) => `${w?.hidden?.[k]} ${w?.hidden?.[k] === 1 ? one : many}`);
+  const anon = "Searches are anonymous, so they are counted in both views.";
+  return parts.length ? `${rule} In this window that hides ${parts.join(", ")}. ${anon}` : `${rule} Nothing in this window needed leaving out. ${anon}`;
+}
 
 export const FUNNEL_LABELS: Record<FunnelStepKey, string> = {
   search: "Searches",

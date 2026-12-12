@@ -7,6 +7,7 @@ import { AdminFrame } from "@/components/admin-frame";
 import { errText } from "@/lib/ui-text";
 import { readableDate, istToday } from "@/lib/roomsetu/dates";
 import { commissionLine, refundInr, type CommissionStatus } from "@/lib/roomsetu/owner-fee";
+import { commissionsNotice, depositMarksNotice, NOTICE_CLASS } from "@/lib/roomsetu/commission-notice";
 import { adminDepositMarks, adminMarkDeposit, adminUndoDeposit, adminVerifyDeposit, adminRejectDeposit, adminCommissions, adminMarkCommissionPaid, adminRecordCommissionRefund, adminRecordEarlyExit, adminSetFoundingPartner } from "@/lib/roomsetu/owner-fee-api";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
@@ -62,6 +63,9 @@ function Commissions() {
   }
   const f = (id: string) => form[id] ?? {};
   const st = data?.state;
+  // Until the state is known, say nothing (no flash of a red warning while the owner fee is off).
+  const cNotice = data && st ? commissionsNotice({ migrated: data.migrated, feeOn: st.active }) : null;
+  const dNotice = marks && st ? depositMarksNotice({ ready: marks.ready, feeOn: st.active }) : null;
   return (
     <AdminFrame>
       <h1 className="font-display text-4xl">Owner commissions</h1>
@@ -76,7 +80,7 @@ function Commissions() {
           {st.blockedByTenantFee ? " · OWNER_FEE_ENABLED is on but the tenant success fee is also on, so no commissions are created (no double charge). Set ROOMEO_TENANT_FEE_ENABLED=false to switch models." : ""}
         </p>
       ) : null}
-      {data && !data.migrated ? <p className="mt-3 text-danger">Migration 0027 isn't applied on this database yet.</p> : null}
+      {cNotice ? <p className={`mt-3 ${NOTICE_CLASS[cNotice.tone]}`} data-testid="commissions-migration-notice" data-tone={cNotice.tone}>{cNotice.text}</p> : null}
       {error ? <p className="mt-3 text-danger" role="alert">{error}</p> : null}
       <div className="mt-4 flex flex-wrap gap-2">
         {(["", "due", "due_50", "paid", "refunded_50", "waived", "void"] as const).map((s) => (
@@ -140,7 +144,7 @@ function Commissions() {
 
       <h2 className="mt-10 text-2xl font-semibold">Deposit + rent advance marks</h2>
       <p className="mt-1 text-sm text-muted">The owner marks "deposit + advance received"; the owner's ₹499 is created only when you verify it here (due 7 days after your check), never at listing, signing or move-in. Reject needs a reason (the owner can mark again). One mark per request; undo voids an unpaid fee and restores any credit.</p>
-      {marks && !marks.ready ? <p className="mt-3 text-danger" data-testid="admin-deposit-not-ready">Migrations 0032 and 0033 aren't applied on this database yet, so deposit marks are off.</p> : null}
+      {dNotice ? <p className={`mt-3 ${NOTICE_CLASS[dNotice.tone]}`} data-testid="admin-deposit-not-ready" data-tone={dNotice.tone}>{dNotice.text}</p> : null}
       {marks?.ready ? (
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <input className={input} placeholder="Request (application) id" aria-label="Request id" value={dep.applicationId} onChange={(e) => setDep({ ...dep, applicationId: e.target.value.trim() })} data-testid="admin-deposit-app" />
