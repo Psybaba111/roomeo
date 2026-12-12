@@ -30,11 +30,12 @@ test("short card title from the Mud Home naming", () => {
   assert.equal(shortBedTitle("Plain title"), "Plain title");
 });
 
-test("home renders the strip above the hero/quiz, and no city we have no beds in is claimed", () => {
+// 12 Dec 2026 homepage redesign: the separate Mud Home strip is gone; live beds show once, under the hero
+// (home-redesign.test.ts). Still: no city we have no beds in is claimed.
+test("home has no duplicate Mud Home strip, and no city we have no beds in is claimed", () => {
   const home = readFileSync(new URL("../../routes/index.tsx", import.meta.url), "utf8");
-  const strip = home.indexOf("<MudHomeBeds");
-  const hero = home.indexOf("{hero ? hero(city)");
-  assert.ok(strip > 0 && hero > 0 && strip < hero, "strip before hero");
+  assert.doesNotMatch(home, /MudHomeBeds/);
+  assert.ok(home.indexOf("<Hero ") < home.indexOf("<LiveBeds "), "live beds right under the hero");
   const seo = readFileSync(new URL("../seo.ts", import.meta.url), "utf8");
   const site = readFileSync(new URL("../og/site.json", import.meta.url), "utf8");
   for (const s of [seo, site]) assert.doesNotMatch(s, /Bengaluru/);

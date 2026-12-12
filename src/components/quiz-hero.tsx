@@ -12,11 +12,15 @@ const CONFETTI = Array.from({ length: 18 }, (_, i) => ["#c6f432", "#ff6aa9", "#f
 type Phase = { kind: "intro" } | { kind: "q"; i: number } | { kind: "won"; type: RoomieTypeKey };
 
 /**
+ * compact (homepage redesign, 12 Dec 2026): an optional secondary card below the live beds and How it works,
+ * never the first screen. Same game, same tracking; only the frame and heading level change.
+ *
  * Homepage hero when ROOMIE_QUIZ_ENABLED is on: the roomie quiz as a 2-minute game, played inline.
  * Works signed out (answers stay in this tab); sign-in + consent are only asked on /roomie-quiz to save.
  * "Just show me beds" is always on screen, so the quiz never stands between anyone and search.
  */
-export function QuizHero({ city, waitlist = false }: { city: string; waitlist?: boolean }) {
+export function QuizHero({ city, waitlist = false, compact = false }: { city: string; waitlist?: boolean; compact?: boolean }) {
+  const H = compact ? "h2" : "h1";
   const [phase, setPhase] = useState<Phase>({ kind: "intro" });
   const [answers, setAnswers] = useState<RoomieAnswers>({});
 
@@ -72,18 +76,23 @@ export function QuizHero({ city, waitlist = false }: { city: string; waitlist?: 
   );
 
   return (
-    <section className="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden bg-[#2a0a4a] px-4 pb-12 pt-8 text-white" data-testid="quiz-hero">
-      <div className="relative mx-auto max-w-xl">
+    <section
+      className={compact ? "relative mt-12 overflow-hidden rounded-3xl bg-[#2a0a4a] p-6 text-white sm:p-8" : "relative left-1/2 w-screen -translate-x-1/2 overflow-hidden bg-[#2a0a4a] px-4 pb-12 pt-8 text-white"}
+      data-testid="quiz-hero"
+      data-variant={compact ? "card" : "hero"}
+      aria-label={compact ? "Optional roomie type game" : undefined}
+    >
+      <div className={compact ? "relative max-w-xl" : "relative mx-auto max-w-xl"}>
         {phase.kind === "intro" ? (
           <div data-testid="quiz-hero-intro">
             <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-              <span aria-hidden>🎮</span> 2-min game · no sign-up{city ? ` · ${city}` : ""}
+              <span aria-hidden>🎮</span> {compact ? "Optional · " : ""}2-min game · no sign-up{city ? ` · ${city}` : ""}
             </p>
-            <h1 className="mt-4 text-[2.6rem] font-bold leading-[1.02] tracking-tight sm:text-6xl">
+            <H className={compact ? "mt-4 text-3xl font-bold leading-tight tracking-tight [text-wrap:balance] sm:text-4xl" : "mt-4 text-[2.6rem] font-bold leading-[1.02] tracking-tight sm:text-6xl"}>
               What's your
               <br />
               <span className="text-lime">roomie type?</span>
-            </h1>
+            </H>
             <p className="mt-3 max-w-md text-base text-white/85">
               {waitlist
                 ? "9 quick taps. Unlock one of 6 types, get a card to flex, and save your spot for beds you'd vibe in."
@@ -123,14 +132,15 @@ export function QuizHero({ city, waitlist = false }: { city: string; waitlist?: 
           </div>
         ) : null}
 
-        {phase.kind === "won" ? <Won type={phase.type} city={city} onReplay={start} skip={skip} waitlist={waitlist} /> : null}
+        {phase.kind === "won" ? <Won type={phase.type} city={city} onReplay={start} skip={skip} waitlist={waitlist} compact={compact} /> : null}
       </div>
     </section>
   );
 }
 
-function Won({ type, city, onReplay, skip, waitlist }: { type: RoomieTypeKey; city: string; onReplay: () => void; skip: ReactNode; waitlist: boolean }) {
+function Won({ type, city, onReplay, skip, waitlist, compact = false }: { type: RoomieTypeKey; city: string; onReplay: () => void; skip: ReactNode; waitlist: boolean; compact?: boolean }) {
   const t = ROOMIE_TYPES[type];
+  const H = compact ? "h2" : "h1";
   return (
     <div className="relative" data-testid="quiz-hero-won">
       <div className="pointer-events-none absolute inset-x-0 -top-6 z-20 h-72 overflow-hidden motion-reduce:hidden" aria-hidden>
@@ -143,7 +153,7 @@ function Won({ type, city, onReplay, skip, waitlist }: { type: RoomieTypeKey; ci
         <p className="text-5xl" aria-hidden>
           {t.emoji}
         </p>
-        <h1 className="mt-2 text-3xl font-bold leading-tight">You're a {t.name}</h1>
+        <H className="mt-2 text-3xl font-bold leading-tight">You're a {t.name}</H>
         <p className="mt-1 font-semibold" style={{ color: t.colors.accent }}>
           {t.tagline}
         </p>
