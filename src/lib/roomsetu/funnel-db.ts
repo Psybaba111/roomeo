@@ -6,6 +6,7 @@ import { withSavepoint } from "../tx.ts";
 import { isMissingTable } from "./referrals.ts";
 import { mappstoreConfig, notifyWhatsApp, whatsappNotifyEnabled, NOTIFY_EVENTS } from "./mappstore.ts";
 import { logEvent } from "./services.ts";
+import { IS_TU, PRELUDE } from "./admin-scope-db.ts";
 import { FUNNEL_LABELS, FUNNEL_SOURCES, nudgeBedLabel, nudgeHoldReason, type FunnelStep, type FunnelStepKey, type FunnelWindow } from "./funnel-steps.ts";
 export { stepRate } from "./funnel-steps.ts";
 
@@ -95,27 +96,36 @@ export async function handoffEventsFor(sql: Sql, userId: string): Promise<Array<
 
 const ORDER: FunnelStepKey[] = ["search", "listing_view", "request_submitted", "owner_responded", "request_accepted", "payment_completed", "moved_in", "whatsapp_click"];
 
-/** Step counts for the last `days` days. Works with or without migration 0034. */
-export async function funnelCounts(sql: Sql, days: 7 | 30, tables?: FunnelTables): Promise<FunnelWindow> {
+/** Real-only (the default) or everything. "Real" is the SAME rule as /admin Pulse and /admin/requests (test-data.ts, via admin-scope-db's PRELUDE). */
+export type FunnelScope = { includeTest?: boolean };
+
+/**
+ * Step counts for the last `days` days. Works with or without migration 0034. Real accounts only by default: test and
+ * demo accounts, sample beds and owners' own test requests are left out exactly as on Pulse; `includeTest` shows
+ * everything. Searches are anonymous (no user id), so they are the same in both views.
+ */
+export async function funnelCounts(sql: Sql, days: 7 | 30, tables?: FunnelTables, scope: FunnelScope = {}): Promise<FunnelWindow> {
   const t = tables ?? (await funnelTables(sql));
   const since = `now() - interval '${days === 30 ? 30 : 7} days'`;
-  const r = (await sql.query<Record<string, number>>(`select
+  const inc = Boolean(scope.includeTest);
+  const realReq = inc ? "true" : "not r.is_test";
+  const r = (await sql.query<Record<string, number>>(`${PRELUDE} select
       (select count(*)::int from metric_events where kind = 'search' and created_at > ${since}) as search,
-      (select count(*)::int from applications a join listings l on l.id = a.listing_id
-         where l.is_demo = false and a.created_at > ${since}) as request_submitted,
-      (select count(*)::int from applications a join listings l on l.id = a.listing_id
-         where l.is_demo = false and a.status in ('ACCEPTED', 'DECLINED') and a.updated_at > ${since}) as owner_responded,
-      (select count(*)::int from applications a join listings l on l.id = a.listing_id
-         where l.is_demo = false and a.updated_at > ${since}
-           and (a.status = 'ACCEPTED' or exists (select 1 from move_ins m where m.application_id = a.id))) as request_accepted,
-      (select count(*)::int from payments where kind = any($1::text[]) and status in ('PAID', 'REFUND_DUE', 'REFUNDED')
-         and coalesce(reviewed_at, created_at) > ${since}) as payment_completed,
-      ((select count(*) from move_ins where confirmed_at > ${since}) + (select count(*) from squad_move_ins where confirmed_at > ${since}))::int as moved_in`,
+      (select count(*)::int from req r where ${realReq} and r.created_at > ${since}) as request_submitted,
+      (select count(*)::int from req r where ${realReq} and r.status in ('ACCEPTED', 'DECLINED') and r.updated_at > ${since}) as owner_responded,
+      (select count(*)::int from req r where ${realReq} and r.updated_at > ${since}
+           and (r.status = 'ACCEPTED' or exists (select 1 from move_ins m where m.application_id = r.id))) as request_accepted,
+      (select count(*)::int from payments pay where pay.kind = any($1::text[]) and pay.status in ('PAID', 'REFUND_DUE', 'REFUNDED')
+         and coalesce(pay.reviewed_at, pay.created_at) > ${since} and ${inc ? "true" : "not " + IS_TU("pay.user_id")}) as payment_completed,
+      ((select count(*) from move_ins m left join listings ml on ml.id = m.listing_id where m.confirmed_at > ${since}
+          and ${inc ? "true" : "not (coalesce(ml.is_demo, false) or " + IS_TU("m.seeker_id") + " or " + IS_TU("m.owner_id") + " or coalesce(m.application_id in (select id from req where is_test), false))"})
+        + (select count(*) from squad_move_ins sm left join listings sl on sl.id = sm.listing_id where sm.confirmed_at > ${since}
+          and ${inc ? "true" : "not (coalesce(sl.is_demo, false) or " + IS_TU("sm.owner_id") + ")"}))::int as moved_in`,
     [[...FUNNEL_PAYMENT_KINDS]]))[0] ?? {};
   const logged = new Map<string, number>();
   if (t.events) {
     try {
-      for (const row of await sql.query<{ kind: string; n: number }>(`select kind, count(*)::int as n from funnel_events where created_at > ${since} group by kind`))
+      for (const row of await sql.query<{ kind: string; n: number }>(`${PRELUDE} select e.kind, count(*)::int as n from funnel_events e where e.created_at > ${since} and ${inc ? "true" : "not (coalesce(e.user_id in (select user_id from tu), false) or coalesce(e.listing_id in (select id from listings where is_demo), false) or e.ref_id in (select id from req where is_test))"} group by e.kind`))
         logged.set(row.kind, Number(row.n));
     } catch {
       /* log unreadable: DB state still shows */
@@ -220,12 +230,13 @@ export async function runOwnerNudges(sql: Sql, opts: { env?: Env; send?: NudgeSe
 }
 
 /** Nudge log counts for the admin funnel page (null while the table is missing). */
-export async function nudgeCounts(sql: Sql, days: 7 | 30, tables?: FunnelTables): Promise<Record<string, number> | null> {
+export async function nudgeCounts(sql: Sql, days: 7 | 30, tables?: FunnelTables, scope: FunnelScope = {}): Promise<Record<string, number> | null> {
   const t = tables ?? (await funnelTables(sql));
   if (!t.nudges) return null;
   try {
     const rows = await sql.query<{ status: string; n: number }>(
-      `select status, count(*)::int as n from owner_nudges where created_at > now() - interval '${days === 30 ? 30 : 7} days' group by status`,
+      `${PRELUDE} select n.status, count(*)::int as n from owner_nudges n where n.created_at > now() - interval '${days === 30 ? 30 : 7} days'
+         and ${scope.includeTest ? "true" : "not (n.application_id in (select id from req where is_test) or " + IS_TU("n.owner_id") + ")"} group by n.status`,
     );
     const out: Record<string, number> = { HELD: 0, SENDING: 0, SENT: 0, FAILED: 0, SKIPPED: 0 };
     for (const r of rows) out[r.status] = Number(r.n);

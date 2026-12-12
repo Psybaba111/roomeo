@@ -6,11 +6,13 @@ import { NeedAccount } from "@/components/need-account";
 import { AdminFrame } from "@/components/admin-frame";
 import { errText } from "@/lib/ui-text";
 import { adminFunnel } from "@/lib/roomsetu/funnel-api";
-import { stepRate } from "@/lib/roomsetu/funnel-steps";
+import { stepRate, funnelScopeNote } from "@/lib/roomsetu/funnel-steps";
+import { TestScopeToggle } from "@/components/test-scope-toggle";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
 export const Route = createFileRoute("/admin/funnel")({
   beforeLoad: adminBeforeLoad,
+  validateSearch: (search: Record<string, unknown>): { test?: 1 } => ({ test: search.test === 1 || search.test === "1" ? 1 : undefined }),
   head: () => pageHead("Funnel · Operator", { noindex: true }),
   component: () => (
     <NeedAccount next="/admin/funnel">
@@ -24,13 +26,17 @@ const seg = "h-10 rounded-full px-4 text-sm font-semibold transition duration-30
 
 function Funnel() {
   const { user } = useCurrentUserState();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const includeTest = search.test === 1;
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [days, setDays] = useState<7 | 30>(7);
   useEffect(() => {
     if (!user) return;
-    void adminFunnel().then(setData).catch((e) => setError(errText(e)));
-  }, [user]);
+    setError("");
+    void adminFunnel({ data: { includeTest } }).then(setData).catch((e) => setError(errText(e)));
+  }, [user, includeTest]);
   const w = data?.windows.find((x) => x.days === days);
   const nudges = data ? (days === 7 ? data.nudges.week : data.nudges.month) : null;
   let prev: number | null = null;
@@ -38,8 +44,12 @@ function Funnel() {
     <AdminFrame>
       <h1 className="font-display text-4xl [text-wrap:balance]">Funnel</h1>
       <p className="mt-2 max-w-2xl text-sm text-muted [text-wrap:pretty]">
-        Search to move in. Counts come from the database (GA4 can&apos;t be read from here), so listing views and WhatsApp taps are in GA4 only.
+        Search to move in. Counts come from the database (GA4 can&apos;t be read from here), so listing views and WhatsApp taps are in GA4 only. Real accounts only by default, the same rule as the Pulse and Requests pages.
       </p>
+      <div className="mt-4">
+        <TestScopeToggle includeTest={includeTest} onChange={(next) => void navigate({ search: { test: next ? 1 : undefined }, replace: true })} />
+      </div>
+      {w ? <p className="mt-3 max-w-2xl text-sm text-muted [text-wrap:pretty]" data-testid="funnel-scope-note">{funnelScopeNote(w, includeTest)}</p> : null}
       <div className="mt-4 inline-flex gap-1 rounded-full border border-line bg-card p-1" role="group" aria-label="Time window">
         {([7, 30] as const).map((d) => (
           <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)} className={`${seg} ${days === d ? "bg-ink text-card" : ""}`} data-testid={`funnel-${d}`}>

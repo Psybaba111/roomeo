@@ -10,7 +10,7 @@ import { requestTestReasons, testAccountSql, type RequestReason } from "./test-d
 
 const TEST_USERS = testAccountSql("p", "u");
 const TU = "select p.user_id from profiles p left join \"user\" u on u.id = p.user_id where " + TEST_USERS;
-const IS_TU = (col: string) => `${col} in (select user_id from tu)`;
+export const IS_TU = (col: string) => `${col} in (select user_id from tu)`;
 
 /** A request is test when its bed is a sample, either side is a test account, or the seeker is the owner. */
 const REQ_CTE = `req as (
@@ -22,7 +22,8 @@ const REQ_CTE = `req as (
   join listings l on l.id = a.listing_id
   left join profiles sp on sp.user_id = a.seeker_id
   left join profiles hp on hp.user_id = a.host_id)`;
-const PRELUDE = `with tu as (${TU}), ${REQ_CTE}`;
+/** `with tu (...), req (...)`: the one real-vs-test definition. /admin/funnel prepends it too, so its counts follow Pulse. */
+export const PRELUDE = `with tu as (${TU}), ${REQ_CTE}`;
 
 const CONV_TEST = `(coalesce(l.is_demo, false) or exists (select 1 from conversation_members cm where cm.conversation_id = c.id and ${IS_TU("cm.user_id")}))`;
 const LISTING_TEST = `(l.is_demo or ${IS_TU("l.owner_id")})`;
