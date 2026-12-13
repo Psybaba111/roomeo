@@ -8,8 +8,14 @@ import { NotFoundPage } from "@/components/not-found";
 import { Ga4Analytics } from "@/components/ga4-analytics";
 import { ConsentBanner } from "@/components/consent-banner";
 import { FunnelTracking } from "@/components/funnel-tracking";
+import { getFeeView } from "@/lib/roomsetu/pricing-api";
+import { FEE_OFF } from "@/lib/roomsetu/fee-copy";
 
 export const Route = createRootRoute({
+  // The live fee setting, so the top nav pricing label follows it (plain copy while the fee is off). Loaded once.
+  loader: () => getFeeView().catch(() => FEE_OFF),
+  staleTime: Infinity,
+  shouldReload: false,
   head: () => ({
     meta: [
       { charSet: "utf-8" },

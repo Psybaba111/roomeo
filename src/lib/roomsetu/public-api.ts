@@ -18,6 +18,7 @@ const CARD_SQL = `
   case when pr.identity_status = 'VERIFIED' and pr.phone_verified_at is not null then 'VERIFIED' else 'UNVERIFIED' end as verification_status,
   l.status, l.listing_tier, l.is_demo, (l.boosted_until is not null and l.boosted_until > now()) as boosted, l.food_available, l.quality_score,
   l.wifi, l.ac, l.pets_allowed, l.smoking_allowed, l.kitchen, l.guest_policy, l.occupation_pref,
+  left(l.description, 400) as meals_desc, l.all_in_includes as meals_all_in,
   p.property_type,
   pr.full_name as host_name,
   (select ${imageUrlSql("i")} from listing_images i where i.listing_id = l.id order by i.sort_order limit 1) as photo

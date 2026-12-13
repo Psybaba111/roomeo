@@ -24,9 +24,9 @@ test("slideOffset and labels", () => {
   assert.equal(slideLabel(0, 0), "");
 });
 
-test("home uses the peeking, snapping carousel with dots", () => {
-  const home = readFileSync(new URL("../../routes/index.tsx", import.meta.url), "utf8");
-  assert.ok(home.includes("<BedCarousel rooms={data.listings} />"));
+// 12 Dec 2026 homepage redesign: the home page lists live beds once in a grid (live-beds.tsx, see
+// home-redesign.test.ts). The carousel component itself keeps its peeking, snapping behaviour.
+test("bed carousel peeks, snaps and shows dots", () => {
   const c = readFileSync(new URL("../../components/bed-carousel.tsx", import.meta.url), "utf8");
   for (const cls of ["snap-x", "snap-mandatory", "snap-start", "w-[80%]", "-mx-4", "overscroll-x-contain"]) assert.ok(c.includes(cls), cls);
   assert.ok(c.includes('data-testid="carousel-dots"') && c.includes("aria-current"));

@@ -1,4 +1,5 @@
 import { vibeTags, type Vibe } from "./vibes.ts";
+import { mealsInfo, type MealsInfo } from "./meals.ts";
 export function num(v: unknown): number {
   if (typeof v === "number" && Number.isFinite(v)) return v;
   const n = Number(v);
@@ -37,6 +38,8 @@ export type ListingCard = {
   vibes: Vibe[];
   kind: string;
   bedrooms: number;
+  /** What a card may say about meals (optional add on, included, ask). Missing on older callers. */
+  meals?: MealsInfo;
 };
 
 export function cardPhoto(url: string | null, _width = 720): string | null {
@@ -78,6 +81,7 @@ export function listingCard(row: Record<string, unknown>): ListingCard {
     vibes: vibeTags(row),
     kind: str(row.listing_kind) || "BED",
     bedrooms: num(row.bedrooms),
+    meals: mealsInfo({ food: bool(row.food_available), mealsDesc: str(row.meals_desc), mealsAllIn: str(row.meals_all_in) }),
   };
 }
 
