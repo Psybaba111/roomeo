@@ -90,4 +90,10 @@ test("pageHead ships its own share card: og:image absolute, canonical + og:url w
   assert.equal(ld[0]["@type"], "Organization");
   assert.equal(ld[1]["@type"], "WebSite");
   assert.ok(!JSON.stringify(ld).includes("@gmail"));
+  // Rohith, 14 Dec 2026: Organization address is the city only.
+  assert.deepEqual((ld[0] as { address: unknown }).address, { "@type": "PostalAddress", addressLocality: "Mangaluru", addressRegion: "Karnataka", addressCountry: "IN" });
+  const full = JSON.stringify(siteJsonLd({ name: "Athiti Hospitality Services Private Limited", address: "62 MPT Road, Bunder, Mangaluru 575001, Karnataka, India" }));
+  assert.ok(!/streetAddress|postalCode|MPT Road/.test(full), "no street address or PIN in the Roomeo schema");
+  const home = readFileSync(new URL("../routes/index.tsx", import.meta.url), "utf8");
+  assert.match(home, /siteJsonLd\(OPERATOR\)/);
 });

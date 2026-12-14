@@ -118,7 +118,7 @@ export function pageHead(title: string, opts: PageHeadOpts = {}) {
 }
 
 /** Basic structured data for the home page: who runs Roomeo, and the site. */
-export function siteJsonLd(op: { name: string; address: string }, base = SITE_URL) {
+export function siteJsonLd(op: { name: string; address?: string }, base = SITE_URL) {
   return [
     {
       "@context": "https://schema.org",
@@ -127,7 +127,8 @@ export function siteJsonLd(op: { name: string; address: string }, base = SITE_UR
       legalName: op.name,
       url: `${base}/`,
       logo: `${base}/favicon.svg`,
-      address: { "@type": "PostalAddress", streetAddress: op.address, addressCountry: "IN" },
+      // Rohith, 14 Dec 2026: Roomeo shows the city only, no street address or PIN.
+      address: { "@type": "PostalAddress", addressLocality: "Mangaluru", addressRegion: "Karnataka", addressCountry: "IN" },
     },
     { "@context": "https://schema.org", "@type": "WebSite", name: "Roomeo", url: `${base}/` },
   ];
