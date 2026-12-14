@@ -20,7 +20,10 @@ import { Route as ListYourBedRouteImport } from './routes/list-your-bed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MatchesRouteImport } from './routes/matches'
 import { Route as MessagesRouteImport } from './routes/messages'
+import { Route as MudHomeRouteImport } from './routes/mud-home'
 import { Route as OwnerFeesRouteImport } from './routes/owner-fees'
+import { Route as PgInMangaluruRouteImport } from './routes/pg-in-mangaluru'
+import { Route as PgNearBunderMangaluruRouteImport } from './routes/pg-near-bunder-mangaluru'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
@@ -122,9 +125,24 @@ const MessagesRoute = MessagesRouteImport.update({
   path: '/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MudHomeRoute = MudHomeRouteImport.update({
+  id: '/mud-home',
+  path: '/mud-home',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OwnerFeesRoute = OwnerFeesRouteImport.update({
   id: '/owner-fees',
   path: '/owner-fees',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PgInMangaluruRoute = PgInMangaluruRouteImport.update({
+  id: '/pg-in-mangaluru',
+  path: '/pg-in-mangaluru',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PgNearBunderMangaluruRoute = PgNearBunderMangaluruRouteImport.update({
+  id: '/pg-near-bunder-mangaluru',
+  path: '/pg-near-bunder-mangaluru',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricingRoute = PricingRouteImport.update({
@@ -365,7 +383,10 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/matches': typeof MatchesRoute
   '/messages': typeof MessagesRoute
+  '/mud-home': typeof MudHomeRoute
   '/owner-fees': typeof OwnerFeesRoute
+  '/pg-in-mangaluru': typeof PgInMangaluruRoute
+  '/pg-near-bunder-mangaluru': typeof PgNearBunderMangaluruRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
@@ -424,7 +445,10 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/matches': typeof MatchesRoute
   '/messages': typeof MessagesRoute
+  '/mud-home': typeof MudHomeRoute
   '/owner-fees': typeof OwnerFeesRoute
+  '/pg-in-mangaluru': typeof PgInMangaluruRoute
+  '/pg-near-bunder-mangaluru': typeof PgNearBunderMangaluruRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
@@ -484,7 +508,10 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/matches': typeof MatchesRoute
   '/messages': typeof MessagesRoute
+  '/mud-home': typeof MudHomeRoute
   '/owner-fees': typeof OwnerFeesRoute
+  '/pg-in-mangaluru': typeof PgInMangaluruRoute
+  '/pg-near-bunder-mangaluru': typeof PgNearBunderMangaluruRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
@@ -545,7 +572,10 @@ export interface FileRouteTypes {
     | '/login'
     | '/matches'
     | '/messages'
+    | '/mud-home'
     | '/owner-fees'
+    | '/pg-in-mangaluru'
+    | '/pg-near-bunder-mangaluru'
     | '/pricing'
     | '/privacy'
     | '/profile'
@@ -604,7 +634,10 @@ export interface FileRouteTypes {
     | '/login'
     | '/matches'
     | '/messages'
+    | '/mud-home'
     | '/owner-fees'
+    | '/pg-in-mangaluru'
+    | '/pg-near-bunder-mangaluru'
     | '/pricing'
     | '/privacy'
     | '/profile'
@@ -663,7 +696,10 @@ export interface FileRouteTypes {
     | '/login'
     | '/matches'
     | '/messages'
+    | '/mud-home'
     | '/owner-fees'
+    | '/pg-in-mangaluru'
+    | '/pg-near-bunder-mangaluru'
     | '/pricing'
     | '/privacy'
     | '/profile'
@@ -723,7 +759,10 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MatchesRoute: typeof MatchesRoute
   MessagesRoute: typeof MessagesRoute
+  MudHomeRoute: typeof MudHomeRoute
   OwnerFeesRoute: typeof OwnerFeesRoute
+  PgInMangaluruRoute: typeof PgInMangaluruRoute
+  PgNearBunderMangaluruRoute: typeof PgNearBunderMangaluruRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
@@ -850,11 +889,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mud-home': {
+      id: '/mud-home'
+      path: '/mud-home'
+      fullPath: '/mud-home'
+      preLoaderRoute: typeof MudHomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/owner-fees': {
       id: '/owner-fees'
       path: '/owner-fees'
       fullPath: '/owner-fees'
       preLoaderRoute: typeof OwnerFeesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pg-in-mangaluru': {
+      id: '/pg-in-mangaluru'
+      path: '/pg-in-mangaluru'
+      fullPath: '/pg-in-mangaluru'
+      preLoaderRoute: typeof PgInMangaluruRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pg-near-bunder-mangaluru': {
+      id: '/pg-near-bunder-mangaluru'
+      path: '/pg-near-bunder-mangaluru'
+      fullPath: '/pg-near-bunder-mangaluru'
+      preLoaderRoute: typeof PgNearBunderMangaluruRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pricing': {
@@ -1187,7 +1247,10 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MatchesRoute: MatchesRoute,
   MessagesRoute: MessagesRoute,
+  MudHomeRoute: MudHomeRoute,
   OwnerFeesRoute: OwnerFeesRoute,
+  PgInMangaluruRoute: PgInMangaluruRoute,
+  PgNearBunderMangaluruRoute: PgNearBunderMangaluruRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,

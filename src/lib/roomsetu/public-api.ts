@@ -109,6 +109,32 @@ export const getFeaturedBeds = createServerFn({ method: "GET" }).handler(async (
 });
 
 /**
+ * Mud Home's live beds for /mud-home and the Mangaluru landing pages (14 Dec 2026): same rule as the home strip
+ * (the Mud Home account's own ACTIVE, ID verified, non demo beds; 47d697f8 never included), cheapest first, with
+ * updated_at for the sitemap lastmod. Read only.
+ */
+export async function mudHomeBeds(sql: { query<T>(q: string, p?: unknown[]): Promise<T[]> }): Promise<Array<ListingCard & { updatedAt: string }>> {
+  const rows = await sql.query<Record<string, unknown>>(
+    `select ${CARD_SQL}, l.updated_at::text as updated_at ${FROM}
+     where ${FEATURED_SQL_WHERE}
+     order by l.monthly_rent asc, l.created_at asc
+     limit ${FEATURED_LIMIT}`,
+    featuredParams(),
+  );
+  return rows.map((r) => ({ ...listingCard(r), updatedAt: str(r.updated_at) }));
+}
+
+export const getMudHomeBeds = createServerFn({ method: "GET" }).handler(async () => {
+  const fee = feeViewOf(pricingConfig());
+  try {
+    return { fee, beds: await mudHomeBeds(await getSql()) };
+  } catch (err) {
+    console.error("[mud-home] beds failed", String(err).slice(0, 200));
+    return { fee, beds: [] as Array<ListingCard & { updatedAt: string }> };
+  }
+});
+
+/**
  * Real, verified beds live in a city right now (no demo beds; host ID VERIFIED, the same rule as search). The home
  * page uses it for honest copy: "onboarding owners now" and never a claim of live beds that aren't there.
  */

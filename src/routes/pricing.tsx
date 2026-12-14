@@ -1,6 +1,6 @@
 import { CalendarCheck, ChatCircleDots, HandCoins, Receipt, ShieldCheck, VideoCamera } from "@phosphor-icons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { pageHead, SHARE_DESCRIPTION } from "@/lib/seo";
+import { pageHead, pricingDescription } from "@/lib/seo";
 import { Shell } from "@/components/shell";
 import { TaglineReveal } from "@/components/tagline-reveal";
 import { btnPrimary, btnSecondary, card } from "@/components/ui-tokens";
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/pricing")({
   loader: () => getFeeView(),
   head: ({ loaderData }) =>
     pageHead(pricingCopy(asFeeView(loaderData), TRIAL).headTitle, {
-      description: SHARE_DESCRIPTION,
+      description: pricingDescription(asFeeView(loaderData)),
       path: "/pricing",
     }),
   component: Pricing,

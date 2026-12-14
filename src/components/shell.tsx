@@ -14,6 +14,8 @@ import { adminGateCheck } from "@/lib/roomsetu/admin-gate-api";
 import { asFeeView } from "@/lib/roomsetu/fee-copy";
 import { primaryNav, type NavItem } from "@/lib/roomsetu/home-redesign";
 import { sendLead } from "@/lib/analytics/ga4";
+import { WhatsappFab, type WaListing } from "@/components/whatsapp-cta";
+import { isPublicPath } from "@/lib/roomsetu/whatsapp";
 
 /** Owner flag + badge for the nav. Quietly off when signed out or on error. */
 function useOwnerInbox(path: string) {
@@ -247,7 +249,8 @@ function MobileMenu({ open, onClose, items, path, isOperator }: { open: boolean;
   );
 }
 
-export function Shell({ children }: { children: ReactNode }) {
+/** `whatsapp`: the bed this page is about, so the sticky "Ask on WhatsApp" button names it in the prefilled message. */
+export function Shell({ children, whatsapp = null }: { children: ReactNode; whatsapp?: WaListing | null }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const rootFee = useRouterState({ select: (s) => s.matches.find((m) => m.routeId === "__root__")?.loaderData });
   const items = primaryNav(asFeeView(rootFee));
@@ -330,6 +333,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <span>© 2026 Athiti Hospitality Services Pvt Ltd</span>
         </p>
       </footer>
+      {isPublicPath(path) && !menuOpen ? <WhatsappFab listing={whatsapp} /> : null}
       <nav
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 backdrop-blur md:hidden"

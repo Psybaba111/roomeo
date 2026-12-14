@@ -13,8 +13,17 @@ export function ShareButtons({ room, url, compact = false }: { compact?: boolean
     const icon = "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full";
     return (
       <div className="flex items-start gap-2">
-        <a href={whatsappShareUrl(text, url)} target="_blank" rel="noopener noreferrer" data-testid="share-whatsapp" aria-label="Share on WhatsApp" className={`${icon} bg-[#14532d] text-white`}>
-          <MessageCircle size={22} aria-hidden="true" />
+        {/* "Share this listing" with a friend (wa.me/?text=, no number). Outlined + labelled so it never reads as "chat with us". */}
+        <a
+          href={whatsappShareUrl(text, url)}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="share-whatsapp"
+          aria-label="Share this listing on WhatsApp"
+          className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold text-ink transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 active:scale-[0.98]"
+        >
+          <MessageCircle size={20} aria-hidden="true" />
+          Share listing
         </a>
         <button type="button" aria-label="Share to Instagram or more" data-testid="share-more" className={`${icon} border border-line bg-card`} onClick={more}>
           <ShareNetwork size={22} aria-hidden="true" />

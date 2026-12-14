@@ -132,3 +132,44 @@
   .roomie-confetti { display: none; animation: none; }
   .roomie-pop { animation: none; }
 }
+
+/*
+ * Bottom stack on phones (14 Dec 2026): the bottom nav (4rem), plus a page's own sticky request bar
+ * ([data-sticky-cta], listing pages) and the cookie bar when it is open. The cookie bar and the sticky
+ * "Ask on WhatsApp" button sit on top of that stack, so neither ever covers the nav or the main CTA.
+ */
+:root {
+  --bottom-stack: calc(4rem + env(safe-area-inset-bottom));
+  --consent-h: 0px;
+}
+body:has([data-sticky-cta]) {
+  --bottom-stack: calc(8rem + 1px + env(safe-area-inset-bottom));
+}
+body:has([data-testid="consent-banner"]) {
+  --consent-h: 4rem;
+}
+@media (min-width: 768px) {
+  :root,
+  body:has([data-sticky-cta]) {
+    --bottom-stack: 0px;
+  }
+  body:has([data-testid="consent-banner"]) {
+    --consent-h: 0px;
+  }
+}
+.wa-fab {
+  bottom: calc(var(--bottom-stack) + var(--consent-h) + 0.75rem);
+}
+@media (min-width: 768px) {
+  .wa-fab {
+    bottom: 1.5rem;
+  }
+}
+.consent-bar {
+  bottom: calc(var(--bottom-stack) + 0.5rem);
+}
+@media (min-width: 768px) {
+  .consent-bar {
+    bottom: 1rem;
+  }
+}

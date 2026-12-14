@@ -1,7 +1,7 @@
-import { pageHead } from "@/lib/seo";
+import { pageHead, searchCanonicalPath } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import { trackEvent } from "@/lib/analytics/client";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router";
 import { Shell } from "@/components/shell";
 import { errText } from "@/lib/ui-text";
 import { RoomCard, control } from "@/components/cards";
@@ -27,13 +27,16 @@ function textParam(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+const SEARCH_DEFAULTS = { city: "", locality: "", maxRent: "", roomType: "", furnished: "", gender: "", food: "", kind: "", sort: "recommended", q: "", availableBy: "" };
+
 export const Route = createFileRoute("/search")({
   // ROOMEO_WAITLIST_MODE: signed-out visitors and non-admins go to /waitlist (flag off: no-op).
   beforeLoad: () => waitlistBeforeLoad("search"),
   loader: () => getFeeView(),
   head: ({ match, loaderData }) => {
     const city = searchCity((match.search as { city?: string } | undefined)?.city);
-    return pageHead(citySeoTitle(city), { description: citySeoDescription(city, asFeeView(loaderData)) });
+    // Canonical is just the city (/search?city=Mangaluru), never the URL with empty filter params.
+    return pageHead(citySeoTitle(city), { description: citySeoDescription(city, asFeeView(loaderData)), path: searchCanonicalPath(city) });
   },
   validateSearch: (search: Record<string, unknown>) => ({
     city: searchCity(textParam(search.city)),
@@ -48,6 +51,8 @@ export const Route = createFileRoute("/search")({
     q: textParam(search.q),
     availableBy: textParam(search.availableBy),
   }),
+  // Keep the address bar clean: filters left at their defaults are not written as empty params (?city=Mangaluru).
+  search: { middlewares: [stripSearchParams(SEARCH_DEFAULTS)] },
   component: SearchPage,
 });
 
