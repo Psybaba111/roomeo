@@ -42,7 +42,7 @@ export const Route = createFileRoute("/")({
 const TRUST: [typeof ShieldCheck, string, string][] = [
   [ShieldCheck, "ID + phone checked", "Hosts and seekers verify phone and ID. A bed goes live only after the owner's ID check."],
   [CalendarCheck, "Dated photos + video tours", "See when each photo was taken. Watch the room before you visit."],
-  [Receipt, "One clear price", "Rent + bills in one number. Meals, where offered, are shown and priced separately. Deposit goes straight to the owner."],
+  [Receipt, "One clear price", "Rent + bills in one number, and each bed says whether meals are included (Mud Home: 3 a day). Deposit goes straight to the owner."],
   [MapPin, "Address stays private", "Exact address only after the owner says yes."],
   [ChatCircle, "Chat inside roomeo", "Your number stays hidden till you're ready."],
   [Flag, "Report in one tap", "Something feels off? Flag it. A real person reviews it."],

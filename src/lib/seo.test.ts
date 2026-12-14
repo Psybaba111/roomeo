@@ -56,7 +56,7 @@ test("robots.txt points at the same base as the sitemap", () => {
 });
 
 test("shared social/meta description: exact copy, no ₹ fee, used by site.json; listings keep their own", () => {
-  assert.equal(SHARE_DESCRIPTION, "Real spare PG beds in Mangaluru, starting with Mud Home in Bunder. Dated photos, rent + bills in one price, meals optional. Deposit paid straight to the owner.");
+  assert.equal(SHARE_DESCRIPTION, "Real spare PG beds in Mangaluru, starting with Mud Home in Bunder. Dated photos, rent, bills and 3 meals a day in one price. Deposit paid straight to the owner.");
   assert.doesNotMatch(SHARE_DESCRIPTION, /Bengaluru/, "no city we have no beds in");
   assert.ok(!/₹/.test(SHARE_DESCRIPTION));
   const site = JSON.parse(readFileSync(new URL("./og/site.json", import.meta.url), "utf8"));

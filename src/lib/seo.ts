@@ -33,7 +33,7 @@ export function robotsTxt(base: string): string {
 
 /** Shared description for the home/marketing pages' meta + social previews (no ₹ fee, no city we have no beds in). */
 export const SHARE_DESCRIPTION =
-  "Real spare PG beds in Mangaluru, starting with Mud Home in Bunder. Dated photos, rent + bills in one price, meals optional. Deposit paid straight to the owner.";
+  "Real spare PG beds in Mangaluru, starting with Mud Home in Bunder. Dated photos, rent, bills and 3 meals a day in one price. Deposit paid straight to the owner.";
 
 /** Site share card (public/og.jpg, 1200x630, no fee on it). */
 export const SHARE_IMAGE_PATH = "/og.jpg";

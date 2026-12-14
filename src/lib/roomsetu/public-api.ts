@@ -13,7 +13,7 @@ import { imageUrlSql } from "@/lib/roomsetu/listing-image";
 import { FEATURED_LIMIT, FEATURED_SQL_WHERE, featuredParams } from "@/lib/roomsetu/featured-host";
 
 const CARD_SQL = `
-  l.id, l.title, l.city_name, l.locality_name, l.monthly_rent, l.deposit, l.room_type, l.listing_kind, l.bedrooms,
+  l.id, l.owner_id, l.title, l.city_name, l.locality_name, l.monthly_rent, l.deposit, l.room_type, l.listing_kind, l.bedrooms,
   l.furnished, l.gender_pref, l.available_from::text as available_from,
   case when pr.identity_status = 'VERIFIED' and pr.phone_verified_at is not null then 'VERIFIED' else 'UNVERIFIED' end as verification_status,
   l.status, l.listing_tier, l.is_demo, (l.boosted_until is not null and l.boosted_until > now()) as boosted, l.food_available, l.quality_score,

@@ -1,5 +1,6 @@
 import { vibeTags, type Vibe } from "./vibes.ts";
 import { mealsInfo, type MealsInfo } from "./meals.ts";
+import { MUD_HOME_OWNER_ID } from "./featured-host.ts";
 export function num(v: unknown): number {
   if (typeof v === "number" && Number.isFinite(v)) return v;
   const n = Number(v);
@@ -81,7 +82,7 @@ export function listingCard(row: Record<string, unknown>): ListingCard {
     vibes: vibeTags(row),
     kind: str(row.listing_kind) || "BED",
     bedrooms: num(row.bedrooms),
-    meals: mealsInfo({ food: bool(row.food_available), mealsDesc: str(row.meals_desc), mealsAllIn: str(row.meals_all_in) }),
+    meals: mealsInfo({ food: bool(row.food_available), mealsDesc: str(row.meals_desc), mealsAllIn: str(row.meals_all_in ?? row.all_in_includes), mudHome: str(row.owner_id) === MUD_HOME_OWNER_ID }),
   };
 }
 
