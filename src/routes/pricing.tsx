@@ -1,6 +1,6 @@
 import { CalendarCheck, ChatCircleDots, HandCoins, Receipt, ShieldCheck, VideoCamera } from "@phosphor-icons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { pageHead, SHARE_DESCRIPTION } from "@/lib/seo";
+import { pageHead, pricingDescription } from "@/lib/seo";
 import { Shell } from "@/components/shell";
 import { TaglineReveal } from "@/components/tagline-reveal";
 import { btnPrimary, btnSecondary, card } from "@/components/ui-tokens";
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/pricing")({
   loader: () => getFeeView(),
   head: ({ loaderData }) =>
     pageHead(pricingCopy(asFeeView(loaderData), TRIAL).headTitle, {
-      description: SHARE_DESCRIPTION,
+      description: pricingDescription(asFeeView(loaderData)),
       path: "/pricing",
     }),
   component: Pricing,
@@ -27,7 +27,7 @@ const EMPTY_SEARCH = { city: "", locality: "", maxRent: "", roomType: "", furnis
 const TRUST_PROMISES: { icon: React.ReactNode; title: string; body: string }[] = [
   { icon: <CalendarCheck size={24} aria-hidden="true" />, title: "Dated photos", body: "Every photo shows when it was uploaded. No 2019 pics of a room that looks nothing like that now." },
   { icon: <VideoCamera size={24} aria-hidden="true" />, title: "Video tours", body: "Owners can add a walk-through video, so you see the actual room before you visit." },
-  { icon: <Receipt size={24} aria-hidden="true" />, title: "One clear price", body: "Rent + wifi + power in one monthly number, with what's included spelled out. Food is optional and priced separately, never sneaked in." },
+  { icon: <Receipt size={24} aria-hidden="true" />, title: "One clear price", body: "Rent + wifi + power in one monthly number, with what's included spelled out. Each bed says whether meals are included: Mud Home includes 3 meals a day." },
   { icon: <HandCoins size={24} aria-hidden="true" />, title: "Deposit shown, never held", body: "The deposit is on the listing before you pay a rupee. You pay it directly to the owner. Roomeo never holds it." },
 ];
 
@@ -41,7 +41,7 @@ function Pricing() {
     ["Do I pay to message an owner?", "No. Verify your phone once (keeps bots and spam out) and message as many owners as you want."],
     ["Does Roomeo hold my deposit?", "No. Roomeo shows the deposit on the listing, but you pay it directly to the owner. Roomeo never holds or refunds deposits, and never takes a cut of rent."],
     ...feeFaqs.filter(([q]) => !q.startsWith("Why ")),
-    ["Is food included at Mud Home Premium PG?", "Food is optional: +₹3,500/mo if you want meals. The bed price covers rent + bills: ₹5,999 (6-sharing), ₹6,999 (4-sharing), ₹7,999 (3-sharing) or ₹8,999 (2-sharing) per bed per month. AC beds for working men on MPT Road, Bunder."],
+    ["Is food included at Mud Home Premium PG?", "Yes. 3 meals a day are included in every bed price, together with rent + bills: ₹5,999 (6-sharing), ₹6,999 (4-sharing), ₹7,999 (3-sharing) or ₹8,999 (2-sharing) per bed per month. AC beds for working men on MPT Road, Bunder."],
     ...feeFaqs.filter(([q]) => q.startsWith("Why ")),
     ["What if the owner doesn't return my deposit?", "The deposit is between you and the owner. Report the owner from the listing and repeat offenders get removed."],
   ];

@@ -2,15 +2,13 @@ import { asFeeView, type FeeView } from "@/lib/roomsetu/fee-copy";
 import { CalendarCheck, ChatCircle, CheckCircle, Flag, MapPin, Receipt, ShieldCheck } from "@phosphor-icons/react";
 import { pageHead, SHARE_DESCRIPTION, siteJsonLd } from "@/lib/seo";
 import { OPERATOR } from "@/lib/legal";
-import { useState, type MouseEvent } from "react";
+import { lazy, Suspense, useState, type MouseEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Shell } from "@/components/shell";
 import { LiveBeds } from "@/components/live-beds";
 import { getHome } from "@/lib/roomsetu/public-api";
 import { getRoomieQuizFlag } from "@/lib/roomsetu/roomie-quiz-api";
-import { QuizHero } from "@/components/quiz-hero";
 import { getWaitlistMode } from "@/lib/roomsetu/waitlist-api";
-import { WaitlistSection } from "@/components/waitlist-form";
 import { btnPrimary, btnSecondary } from "@/components/ui-tokens";
 import { BENGALURU_NOTE, BOTH_SIDES_CHECKED, heroCopy, HOME_CITY, HOW_IT_WORKS_ID, howItWorks, LIVE_BEDS_ID, type HowSide } from "@/lib/roomsetu/home-redesign";
 
@@ -20,6 +18,10 @@ import { BENGALURU_NOTE, BOTH_SIDES_CHECKED, heroCopy, HOME_CITY, HOW_IT_WORKS_I
  * safety → the optional roomie type game (only when ROOMIE_QUIZ_ENABLED) → a one line Bengaluru note.
  * Waitlist mode (ROOMEO_WAITLIST_MODE) keeps its waitlist form; bed cards then point at it.
  */
+// Below the fold and behind flags: their code loads on its own, after the hero and live beds (brief item 10).
+const QuizHero = lazy(() => import("@/components/quiz-hero").then((m) => ({ default: m.QuizHero })));
+const WaitlistSection = lazy(() => import("@/components/waitlist-form").then((m) => ({ default: m.WaitlistSection })));
+
 export const Route = createFileRoute("/")({
   head: () => ({
     ...pageHead("Spare PG beds for working professionals", {
@@ -42,7 +44,7 @@ export const Route = createFileRoute("/")({
 const TRUST: [typeof ShieldCheck, string, string][] = [
   [ShieldCheck, "ID + phone checked", "Hosts and seekers verify phone and ID. A bed goes live only after the owner's ID check."],
   [CalendarCheck, "Dated photos + video tours", "See when each photo was taken. Watch the room before you visit."],
-  [Receipt, "One clear price", "Rent + bills in one number. Meals, where offered, are shown and priced separately. Deposit goes straight to the owner."],
+  [Receipt, "One clear price", "Rent + bills in one number, and each bed says whether meals are included (Mud Home: 3 a day). Deposit goes straight to the owner."],
   [MapPin, "Address stays private", "Exact address only after the owner says yes."],
   [ChatCircle, "Chat inside roomeo", "Your number stays hidden till you're ready."],
   [Flag, "Report in one tap", "Something feels off? Flag it. A real person reviews it."],
@@ -66,7 +68,11 @@ function Home() {
     <Shell>
       <Hero fee={fee} />
       <LiveBeds rooms={data.listings} waitlist={waitlist} />
-      {waitlist ? <WaitlistSection city={HOME_CITY} /> : null}
+      {waitlist ? (
+        <Suspense fallback={<div className="mt-16 h-64 animate-pulse rounded-3xl bg-card motion-reduce:animate-none" aria-hidden />}>
+          <WaitlistSection city={HOME_CITY} />
+        </Suspense>
+      ) : null}
       <HowItWorksSection fee={fee} />
       <section className="mt-16" aria-labelledby="safe">
         <h2 id="safe" className="text-2xl font-semibold tracking-tight [text-wrap:balance] sm:text-3xl">
@@ -82,7 +88,11 @@ function Home() {
           ))}
         </ul>
       </section>
-      {quiz || waitlist ? <QuizHero city={HOME_CITY} waitlist={waitlist} compact /> : null}
+      {quiz || waitlist ? (
+        <Suspense fallback={<div className="mt-16 h-64 animate-pulse rounded-3xl bg-card motion-reduce:animate-none" aria-hidden />}>
+          <QuizHero city={HOME_CITY} waitlist={waitlist} compact />
+        </Suspense>
+      ) : null}
       <p className="mt-16 text-sm text-muted [text-wrap:pretty]" data-testid="blr-note">
         {BENGALURU_NOTE.text}{" "}
         <Link to="/list-your-bed" className="font-semibold text-brand underline-offset-4 hover:underline">

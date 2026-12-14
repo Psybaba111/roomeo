@@ -38,7 +38,9 @@ const TITLES = [
   "Mud Home Premium PG · 2-sharing AC bed for working men · MPT Road, Bunder",
   "6 sharing ac room single beds attached bathroom and homecooked meals and washing machine drying area",
 ];
-const MUD_DESC = "₹5,999/mo for an AC bed, 6 to a room, for working guys. Meals are optional at +₹3,500/mo 🍛 Want to see it first?";
+// Mud Home's live listing text still has the old meals sentence; cards must ignore it (Rohith, 14 Dec 2026).
+const MUD_DESC = "₹5,999/mo for an AC bed, 6 to a room, for working guys. Meals are optional at +" + "₹3,500/mo 🍛 Want to see it first?";
+const MUD_OWNER = "ZLgGbKRKvVbLOF164BxJwm8ZH0PSpc0a";
 
 describe("top navigation", () => {
   test("at most 4 primary items: Browse beds, List a bed, How ₹499 works + the account slot", () => {
@@ -134,17 +136,26 @@ describe("live Mangaluru beds", () => {
     assert.equal(filterByTier(rooms.slice(0, 1), "2-share").length, 0);
     assert.match(emptyTierLine("2-share"), /No 2-share beds are live right now/);
   });
-  test("meals: Mud Home says optional +₹3,500/month; food alone never becomes 'included'", () => {
-    const mud = mealsInfo({ food: true, mealsDesc: MUD_DESC, mealsAllIn: "" });
-    assert.deepEqual(mud, { kind: "optional", addOnInr: 3500 });
-    assert.equal(mealsLabel(mud), "Meals optional (+₹3,500/month)");
+  test("meals: every Mud Home bed says 3 meals included; food alone never becomes 'included'", () => {
+    const mud = mealsInfo({ food: true, mealsDesc: MUD_DESC, mealsAllIn: "", mudHome: true });
+    assert.deepEqual(mud, { kind: "three_included" });
+    assert.equal(mealsLabel(mud), "3 meals included");
+    assert.equal(mealsLabel(mealsInfo({ food: false, mudHome: true })), "3 meals included");
+    assert.doesNotMatch(String(mealsLabel(mud)), /optional|3,500/i);
     assert.equal(mealsLabel(mealsInfo({ food: true, mealsDesc: "A big 400 sw feet 6 sharing ac room", mealsAllIn: "Rent 3 meals wifi water All amenities" })), "Meals in all-in price");
     assert.equal(mealsLabel(mealsInfo({ food: true, mealsDesc: "Clean room", mealsAllIn: "" })), "Meals: ask the owner");
     assert.equal(mealsLabel(mealsInfo({ food: false, mealsDesc: MUD_DESC })), null);
+    assert.equal(mealsLabel(mealsInfo({ food: true, mealsDesc: MUD_DESC, mealsAllIn: "" })), "Meals: ask the owner", "not Mud Home: the old optional text is not trusted either way");
   });
   test("listing cards carry the meals info from the card query", () => {
-    const card = listingCard({ id: "x", title: TITLES[0], food_available: true, meals_desc: MUD_DESC, meals_all_in: "" });
-    assert.deepEqual(card.meals, { kind: "optional", addOnInr: 3500 });
+    const card = listingCard({ id: "x", owner_id: MUD_OWNER, title: TITLES[0], food_available: true, ac: true, meals_desc: MUD_DESC, meals_all_in: "" });
+    assert.deepEqual(card.meals, { kind: "three_included" });
+    assert.ok(card.vibes.includes("3 meals included"));
+    assert.ok(!(card.vibes as string[]).includes("Ghar ka khana"));
+    // The duplicate 47d697f8 (another account) keeps its own all-in label.
+    const dup = listingCard({ id: "47d697f8-7c35-4fe9-95ff-9d566949652e", owner_id: "4J01CKkIWEUqigAmHYwXQnRtPIAu8tZ6", title: TITLES[4], food_available: true, meals_desc: "A big 400 sw feet 6 sharing ac room", meals_all_in: "Rent 3 meals wifi water All amenities" });
+    assert.equal(mealsLabel(dup.meals!), "Meals in all-in price");
+    assert.match(src("lib/roomsetu/public-api.ts"), /l\.id, l\.owner_id, l\.title/);
     assert.match(src("lib/roomsetu/public-api.ts"), /left\(l\.description, 400\) as meals_desc, l\.all_in_includes as meals_all_in/);
   });
   test("card titles: Mud Home's bed part, raw titles shown as written with a capital first letter", () => {

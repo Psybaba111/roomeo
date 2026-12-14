@@ -1,4 +1,8 @@
 import { pageHead } from "@/lib/seo";
+import { getFeeView } from "@/lib/roomsetu/pricing-api";
+import { asFeeView, FEE_OFF, type FeeView } from "@/lib/roomsetu/fee-copy";
+import { listYourBedCopy } from "@/lib/roomsetu/list-your-bed-copy";
+import { WhatsappOwnerButton } from "@/components/whatsapp-cta";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Camera, CheckCircle, IdentificationCard, ShieldCheck } from "@phosphor-icons/react";
@@ -15,10 +19,13 @@ import { normalizePhone } from "@/lib/roomsetu/waitlist";
 import { currentUtm, trackEvent } from "@/lib/analytics/client";
 import { inr } from "@/lib/roomsetu/map";
 
-const DESCRIPTION = "Own a spare bed in Bengaluru? Send your phone, area, photos, price per bed and deposit in two minutes. We check your ID before the bed goes live. Free to list; ₹499 once only after you get the deposit and rent advance.";
-
 export const Route = createFileRoute("/list-your-bed")({
-  head: () => pageHead("List your spare bed in Bengaluru", { description: DESCRIPTION, path: "/list-your-bed" }),
+  // The live fee setting, so the ₹ owner line follows it (no amount while the fee is off), like the home page.
+  loader: () => getFeeView().catch(() => FEE_OFF),
+  head: ({ loaderData }) => {
+    const c = listYourBedCopy(asFeeView(loaderData));
+    return pageHead(c.title, { description: c.description, path: "/list-your-bed" });
+  },
   component: ListYourBed,
 });
 
@@ -31,6 +38,8 @@ const STEPS: [typeof Camera, string, string][] = [
 type Status = Awaited<ReturnType<typeof myBedIntakes>>;
 
 function ListYourBed() {
+  const fee = asFeeView(Route.useLoaderData());
+  const copy = listYourBedCopy(fee);
   const { user, isPending } = useCurrentUserState();
   const [sent, setSent] = useState<Status | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -55,8 +64,12 @@ function ListYourBed() {
           <span className="block text-muted">We do the checking.</span>
         </h1>
         <p className="mt-3 max-w-[680px] text-base text-muted [text-wrap:pretty]">
-          We&apos;re onboarding owners in Bengaluru now. Send your bed in two minutes; it goes live once the roomeo team has checked your ID.
+          {copy.body}
         </p>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4" data-testid="lyb-whatsapp">
+          <WhatsappOwnerButton />
+          <p className="text-sm text-muted [text-wrap:pretty]">No account needed. Send photos, area, beds and price per bed.</p>
+        </div>
       </section>
 
       <ol className="mt-6 grid gap-3 sm:grid-cols-3" aria-label="How it works">
@@ -105,7 +118,7 @@ function ListYourBed() {
         ) : sent ? (
           <SentStatus data={sent} onChange={() => void loadStatus()} />
         ) : (
-          <IntakeForm onSent={() => void loadStatus()} />
+          <IntakeForm fee={fee} onSent={() => void loadStatus()} />
         )}
       </div>
     </Shell>
@@ -145,9 +158,9 @@ function SentStatus({ data, onChange }: { data: Status; onChange: () => void }) 
   );
 }
 
-function IntakeForm({ onSent }: { onSent: () => void }) {
+function IntakeForm({ onSent, fee }: { onSent: () => void; fee: FeeView }) {
   const [phone, setPhone] = useState("");
-  const [city, setCity] = useState("Bengaluru");
+  const [city, setCity] = useState("Mangaluru");
   const [area, setArea] = useState<string>("");
   const [genderPref, setGenderPref] = useState<"MEN" | "WOMEN" | "ANY">("ANY");
   const [otherArea, setOtherArea] = useState("");
@@ -248,13 +261,13 @@ function IntakeForm({ onSent }: { onSent: () => void }) {
         {!isBlr || area === "__other" ? (
           <label>
             <span className={label}>Area name</span>
-            <input className={input + bad("area")} value={otherArea} onChange={(e) => setOtherArea(e.target.value)} placeholder="Indiranagar" name="otherArea" />
+            <input className={input + bad("area")} value={otherArea} onChange={(e) => setOtherArea(e.target.value)} placeholder="Bunder" name="otherArea" />
           </label>
         ) : null}
         {needsPin ? (
           <label>
             <span className={label}>Pincode</span>
-            <input className={input + bad("pincode")} inputMode="numeric" maxLength={6} value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))} placeholder="560038" name="pincode" />
+            <input className={input + bad("pincode")} inputMode="numeric" maxLength={6} value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))} placeholder="575001" name="pincode" />
           </label>
         ) : null}
       </div>
@@ -328,7 +341,7 @@ function IntakeForm({ onSent }: { onSent: () => void }) {
         {busy ? "Sending…" : "Send my bed for ID review"}
       </button>
       <p className="text-sm text-muted [text-wrap:pretty]" data-testid="intake-fee">
-        Free to list. You pay ₹499 once (GST included) only after you&apos;ve received the deposit and rent advance. No commission, no cut of rent.
+        {listYourBedCopy(fee).feeLine}
       </p>
       <p className="text-xs text-muted">
         Prefer the long form? <Link to="/create-listing" className={linkCls}>Use the full listing page</Link>

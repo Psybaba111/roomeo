@@ -25,10 +25,10 @@ describe("Bengaluru areas", () => {
     assert.ok(m.includes("Bunder") && m.includes("Kankanady"));
     assert.ok(!m.some((x) => (BENGALURU_LAUNCH_AREAS as readonly string[]).includes(x)));
   });
-  test("both launch cities are search cities and in the sitemap", () => {
+  test("both launch cities are search cities; only Mangaluru is in the sitemap while Bengaluru is parked", () => {
     assert.deepEqual([...LAUNCH_CITIES], ["Bengaluru", "Mangaluru"]);
     assert.ok(isSearchCity("Bengaluru") && isSearchCity("Mangaluru"));
-    assert.deepEqual(citySearchPaths(), ["/search?city=Bengaluru", "/search?city=Mangaluru"]);
+    assert.deepEqual(citySearchPaths(), ["/search?city=Mangaluru"]);
   });
   test("waitlist city field accepts Bengaluru", () => {
     assert.equal(validateWaitlist({ name: "ZZ TEST Blr", contact: "zz.test.blr@example.com", city: "Bengaluru", role: "tenant", consent: true }).city, "Bengaluru");

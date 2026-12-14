@@ -56,7 +56,7 @@ test("robots.txt points at the same base as the sitemap", () => {
 });
 
 test("shared social/meta description: exact copy, no ₹ fee, used by site.json; listings keep their own", () => {
-  assert.equal(SHARE_DESCRIPTION, "Real spare PG beds in Mangaluru, starting with Mud Home in Bunder. Dated photos, rent + bills in one price, meals optional. Deposit paid straight to the owner.");
+  assert.equal(SHARE_DESCRIPTION, "Real spare PG beds in Mangaluru, starting with Mud Home in Bunder. Dated photos, rent, bills and 3 meals a day in one price. Deposit paid straight to the owner.");
   assert.doesNotMatch(SHARE_DESCRIPTION, /Bengaluru/, "no city we have no beds in");
   assert.ok(!/₹/.test(SHARE_DESCRIPTION));
   const site = JSON.parse(readFileSync(new URL("./og/site.json", import.meta.url), "utf8"));
@@ -65,7 +65,8 @@ test("shared social/meta description: exact copy, no ₹ fee, used by site.json;
   assert.ok(metas.some((m) => m.name === "description" && m.content === SHARE_DESCRIPTION));
   const head = listingHead(room);
   assert.ok(!JSON.stringify(head).includes(SHARE_DESCRIPTION), "listing meta is untouched");
-  for (const f of ["../routes/index.tsx", "../routes/pricing.tsx", "../routes/squads.index.tsx", "../routes/room-wanted.tsx", "../routes/__root.tsx"]) {
+  // /pricing and /room-wanted have their own descriptions since 14 Dec 2026 (brief item 9).
+  for (const f of ["../routes/index.tsx", "../routes/squads.index.tsx", "../routes/__root.tsx"]) {
     const src = readFileSync(new URL(f, import.meta.url), "utf8");
     assert.match(src, /SHARE_DESCRIPTION/, f);
   }
@@ -89,4 +90,10 @@ test("pageHead ships its own share card: og:image absolute, canonical + og:url w
   assert.equal(ld[0]["@type"], "Organization");
   assert.equal(ld[1]["@type"], "WebSite");
   assert.ok(!JSON.stringify(ld).includes("@gmail"));
+  // Rohith, 14 Dec 2026: Organization address is the city only.
+  assert.deepEqual((ld[0] as { address: unknown }).address, { "@type": "PostalAddress", addressLocality: "Mangaluru", addressRegion: "Karnataka", addressCountry: "IN" });
+  const full = JSON.stringify(siteJsonLd({ name: "Athiti Hospitality Services Private Limited", address: "62 MPT Road, Bunder, Mangaluru 575001, Karnataka, India" }));
+  assert.ok(!/streetAddress|postalCode|MPT Road/.test(full), "no street address or PIN in the Roomeo schema");
+  const home = readFileSync(new URL("../routes/index.tsx", import.meta.url), "utf8");
+  assert.match(home, /siteJsonLd\(OPERATOR\)/);
 });

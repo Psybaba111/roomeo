@@ -97,9 +97,15 @@ export function areaOptions(city: string, fromDb: string[] = []): string[] {
   return out;
 }
 
-/** Search URLs for the sitemap: one per launch city. */
+/**
+ * Cities whose search page goes in sitemap.xml. Bengaluru is parked while the Mangaluru pilot runs (14 Dec 2026), so
+ * only Mangaluru is listed; Bengaluru stays a launch city for the pickers.
+ */
+export const SITEMAP_CITIES = ["Mangaluru"] as const;
+
+/** Search URLs for the sitemap: one per sitemap city, with no empty filter params. */
 export function citySearchPaths(): string[] {
-  return LAUNCH_CITIES.map((c) => `/search?city=${encodeURIComponent(c)}`);
+  return SITEMAP_CITIES.map((c) => `/search?city=${encodeURIComponent(c)}`);
 }
 
 /** Budget box hint + quick chips. Same for every city. */

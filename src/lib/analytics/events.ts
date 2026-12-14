@@ -15,7 +15,8 @@ import { readFirstTouch, utmParams } from "./utm.ts";
 export const FUNNEL_EVENTS = ["search", "listing_view", "request_submitted", "owner_responded", "request_accepted", "payment_completed", "moved_in", "whatsapp_click"] as const;
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
 
-export const TRACK_EVENTS = ["sign_up", "listing_created", "request_sent", "quiz_complete", "waitlist_join", ...FUNNEL_EVENTS] as const;
+/** wa_click (14 Dec 2026): a tap on one of our own "Ask on WhatsApp" buttons, with listing_id (on a bed) + source (where). */
+export const TRACK_EVENTS = ["sign_up", "listing_created", "request_sent", "quiz_complete", "waitlist_join", ...FUNNEL_EVENTS, "wa_click"] as const;
 export type TrackEvent = (typeof TRACK_EVENTS)[number];
 
 /** GA4 name → Meta Pixel call. Standard events where Meta has one, custom otherwise. */
@@ -33,6 +34,7 @@ export const PIXEL_EVENT: Record<TrackEvent, { method: "track" | "trackCustom"; 
   payment_completed: { method: "trackCustom", name: "PaymentCompleted" },
   moved_in: { method: "trackCustom", name: "MovedIn" },
   whatsapp_click: { method: "trackCustom", name: "WhatsAppClick" },
+  wa_click: { method: "trackCustom", name: "WhatsAppAsk" },
 };
 
 const PARAM_KEYS = ["method", "role", "city", "area", "source", "roomie_type", "listing_kind", "listing_id", "decision"] as const;

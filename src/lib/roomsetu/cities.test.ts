@@ -18,7 +18,7 @@ test("any typed city is accepted and normalised", () => {
 });
 
 test("no city is the default; launch cities only get sitemap pages", () => {
-  assert.deepEqual(citySearchPaths(), ["/search?city=Bengaluru", "/search?city=Mangaluru"]);
+  assert.deepEqual(citySearchPaths(), ["/search?city=Mangaluru"], "Bengaluru parked: not in the sitemap (14 Dec 2026)");
   assert.equal(budgetHints("Mangaluru").placeholder, budgetHints("Pune").placeholder);
   assert.equal(citySeoTitle(""), "Spare beds and PG rooms");
   assert.deepEqual(areaCentroid("Pune", "Nowhere", [1, 2]), [1, 2]);

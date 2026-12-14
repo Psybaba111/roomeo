@@ -24,8 +24,8 @@ const SEARCH_MANGALURU = {
 
 /**
  * The one live beds section on the homepage (#live-beds), right under the hero. Each live Mangaluru bed shows
- * once, with a one tap sharing filter. Cards never say "Food" or "Ghar ka khana": they show what the host wrote
- * about meals, e.g. "Meals optional (+₹3,500/month)" for Mud Home.
+ * once, with a one tap sharing filter. Cards never say "Food" or show the old home food chip: Mud Home beds say "3 meals included"
+ * (Rohith, 14 Dec 2026); other hosts show what they listed in their all-in price.
  */
 export function LiveBeds({ rooms, waitlist }: { rooms: ListingCard[]; waitlist: boolean }) {
   const [tier, setTier] = useState<ShareTier>("All");

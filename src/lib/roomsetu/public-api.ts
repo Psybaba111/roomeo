@@ -13,7 +13,7 @@ import { imageUrlSql } from "@/lib/roomsetu/listing-image";
 import { FEATURED_LIMIT, FEATURED_SQL_WHERE, featuredParams } from "@/lib/roomsetu/featured-host";
 
 const CARD_SQL = `
-  l.id, l.title, l.city_name, l.locality_name, l.monthly_rent, l.deposit, l.room_type, l.listing_kind, l.bedrooms,
+  l.id, l.owner_id, l.title, l.city_name, l.locality_name, l.monthly_rent, l.deposit, l.room_type, l.listing_kind, l.bedrooms,
   l.furnished, l.gender_pref, l.available_from::text as available_from,
   case when pr.identity_status = 'VERIFIED' and pr.phone_verified_at is not null then 'VERIFIED' else 'UNVERIFIED' end as verification_status,
   l.status, l.listing_tier, l.is_demo, (l.boosted_until is not null and l.boosted_until > now()) as boosted, l.food_available, l.quality_score,
@@ -105,6 +105,32 @@ export const getFeaturedBeds = createServerFn({ method: "GET" }).handler(async (
   } catch (err) {
     console.error("[home] featured beds failed", String(err).slice(0, 200));
     return [] as ListingCard[];
+  }
+});
+
+/**
+ * Mud Home's live beds for /mud-home and the Mangaluru landing pages (14 Dec 2026): same rule as the home strip
+ * (the Mud Home account's own ACTIVE, ID verified, non demo beds; 47d697f8 never included), cheapest first, with
+ * updated_at for the sitemap lastmod. Read only.
+ */
+export async function mudHomeBeds(sql: { query<T>(q: string, p?: unknown[]): Promise<T[]> }): Promise<Array<ListingCard & { updatedAt: string }>> {
+  const rows = await sql.query<Record<string, unknown>>(
+    `select ${CARD_SQL}, l.updated_at::text as updated_at ${FROM}
+     where ${FEATURED_SQL_WHERE}
+     order by l.monthly_rent asc, l.created_at asc
+     limit ${FEATURED_LIMIT}`,
+    featuredParams(),
+  );
+  return rows.map((r) => ({ ...listingCard(r), updatedAt: str(r.updated_at) }));
+}
+
+export const getMudHomeBeds = createServerFn({ method: "GET" }).handler(async () => {
+  const fee = feeViewOf(pricingConfig());
+  try {
+    return { fee, beds: await mudHomeBeds(await getSql()) };
+  } catch (err) {
+    console.error("[mud-home] beds failed", String(err).slice(0, 200));
+    return { fee, beds: [] as Array<ListingCard & { updatedAt: string }> };
   }
 });
 

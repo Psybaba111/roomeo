@@ -28,6 +28,7 @@ import { genderLabel, inr, cardPhoto, whenLabel } from "@/lib/roomsetu/map";
 import { ShareButtons } from "@/components/share-buttons";
 import { depositTerms, headlinePrice, photoDateLabel } from "@/lib/roomsetu/trust";
 import { SITE_URL } from "@/lib/seo";
+import { WhatsappListingCta, type WaListing } from "@/components/whatsapp-cta";
 
 export const Route = createFileRoute("/listing/$id")({
   // ROOMEO_WAITLIST_MODE: signed-out visitors go to /waitlist; signed-in people keep listing pages (flag off: no-op).
@@ -191,6 +192,8 @@ function ListingBody({ room }: { room: LoadedRoom }) {
   }
 
   const img = room.images[photo] ?? room.images[0];
+  // Ask on WhatsApp (no account needed): prefilled with this bed's name, the price shown above and its link.
+  const wa: WaListing = { id: room.id, title: room.title, priceInr: headlinePrice(room.rent, room.trust.allInInr).amount, url: `${SITE_URL}/listing/${room.id}` };
   const facts = [
     ["Room", room.roomType],
     ["Furnished", room.furnished],
@@ -203,7 +206,7 @@ function ListingBody({ room }: { room: LoadedRoom }) {
   ];
 
   return (
-    <Shell>
+    <Shell whatsapp={wa}>
       <div data-funnel-listing={room.id} data-funnel-city={room.city} className="contents">
       {room.onlyYou ? (
         <p className="mb-6 rounded-[14px] border border-line bg-card p-4 text-sm shadow-[6px_6px_0_var(--color-brand)]">
@@ -384,6 +387,12 @@ function ListingBody({ room }: { room: LoadedRoom }) {
             <p className="text-center text-sm text-muted [text-wrap:pretty]" data-testid="request-fee-note">
               {requestFeeNote(feeView)}. Opens a chat with the owner right away.
             </p>
+            {isOwnerView ? null : (
+              <div className="flex flex-col gap-1" data-testid="wa-listing">
+                <WhatsappListingCta listing={wa} />
+                <p className="text-center text-xs text-muted">No account needed to ask.</p>
+              </div>
+            )}
             {user ? <ContactGate listingId={room.id} isDemo={room.isDemo} hideOpen /> : null}
             {user ? <SquadShortlistButton listingId={room.id} /> : null}
             <TrialNightsLink listingId={room.id} />
@@ -579,6 +588,7 @@ function ListingBody({ room }: { room: LoadedRoom }) {
       <div
         className="fixed inset-x-0 bottom-16 z-20 border-t border-line bg-card/95 px-4 py-2 backdrop-blur md:hidden"
         data-testid="sticky-cta"
+        data-sticky-cta
       >
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <div className="min-w-0 flex-1">

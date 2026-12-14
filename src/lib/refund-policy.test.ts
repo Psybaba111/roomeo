@@ -40,6 +40,8 @@ test("refund policy reuses the Terms refunds clause and the Pricing refund answe
 test("/refund-policy route exists, is in the sitemap and linked from the footer", () => {
   assert.match(readFileSync(new URL("../routes/refund-policy.tsx", import.meta.url), "utf8"), /createFileRoute\("\/refund-policy"\)/);
   const sm = readFileSync(new URL("../routes/sitemap[.]xml.ts", import.meta.url), "utf8");
-  assert.equal(sm.match(/"\/refund-policy"/g)?.length, 2);
+  assert.equal(sm.match(/"\/refund-policy"/g)?.length, 1, "waitlist sitemap");
+  const pages = readFileSync(new URL("./roomsetu/sitemap-pages.ts", import.meta.url), "utf8");
+  assert.equal(pages.match(/"\/refund-policy"/g)?.length, 1, "normal sitemap (sitemap-pages.ts)");
   assert.match(readFileSync(new URL("../components/shell.tsx", import.meta.url), "utf8"), /to="\/refund-policy"/);
 });
