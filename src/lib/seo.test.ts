@@ -65,7 +65,8 @@ test("shared social/meta description: exact copy, no ₹ fee, used by site.json;
   assert.ok(metas.some((m) => m.name === "description" && m.content === SHARE_DESCRIPTION));
   const head = listingHead(room);
   assert.ok(!JSON.stringify(head).includes(SHARE_DESCRIPTION), "listing meta is untouched");
-  for (const f of ["../routes/index.tsx", "../routes/pricing.tsx", "../routes/squads.index.tsx", "../routes/room-wanted.tsx", "../routes/__root.tsx"]) {
+  // /pricing and /room-wanted have their own descriptions since 14 Dec 2026 (brief item 9).
+  for (const f of ["../routes/index.tsx", "../routes/squads.index.tsx", "../routes/__root.tsx"]) {
     const src = readFileSync(new URL(f, import.meta.url), "utf8");
     assert.match(src, /SHARE_DESCRIPTION/, f);
   }

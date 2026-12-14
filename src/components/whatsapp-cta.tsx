@@ -15,7 +15,7 @@ function onTap(placement: WaPlacement, listingId?: string) {
   trackEvent("wa_click", { source: placement, ...(listingId ? { listing_id: listingId } : {}) });
 }
 
-export function waHref(listing?: WaListing | null): string {
+function waHref(listing?: WaListing | null): string {
   return listing ? listingWhatsappUrl({ title: listing.title, priceInr: listing.priceInr, url: listing.url }) : GENERIC_WHATSAPP_URL;
 }
 
